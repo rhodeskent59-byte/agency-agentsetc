@@ -16,3 +16,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s runtime/tests -v
+      - run: python3 -m runtime.routine

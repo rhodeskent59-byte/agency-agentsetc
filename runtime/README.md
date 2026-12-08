@@ -68,3 +68,22 @@ to wait for approved jobs. Ctrl+C or SIGTERM stops the worker gracefully.
 
 No real provider is used in the test suite, and the service unit is a deployment
 template, not proof it has been installed.
+
+## Built-in tools and verification routine
+
+For a real offline result, submit a JSON object as the task (the fields are data,
+not commands). Both tools require review before execution, and neither sends
+anything or verifies physical operation.
+
+~~~sh
+python3 -m runtime.worker submit intake-02 sales-draft '{"offer":"Equipment records","scope":"One site"}'
+python3 -m runtime.worker submit evidence-02 evidence-review '{"required":["location","photo"],"observed":["photo","photo"]}'
+python3 -m runtime.routine
+~~~
+
+`sales-draft` accepts `offer`, `scope`, `deliverable`, and `authorization` and
+returns a draft with missing intake questions. `evidence-review` checks the
+supplied `required` and `observed` label lists for gaps, duplicate uploads,
+and unexpected labels. The routine automatically approves **only its two fixed
+fictional fixtures** and checks the persisted audit trail and tool outputs.
+No credentials are required. A nonzero exit means a check failed.

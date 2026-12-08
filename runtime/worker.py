@@ -15,6 +15,7 @@ import sys
 import threading
 import time
 from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
+from runtime import operations
 
 ROLES = {
     "sales-draft": "Draft a short response to an existing inquiry; give a subject and a next question. Do not invent price, agreement, evidence, or consent.",
@@ -111,7 +112,7 @@ class Queue:
             self.event(c,j,next_state,fp)
             return self.get(c,j)
 
-    def claim(self,mode,model,daily):
+    def claim(self,mode,model,daily,job_id=None):
         if type(daily) is not int or not 1<=daily<=50:
             raise Rejected("Daily call limit must be 1–50")
         with self.tx() as c:
@@ -125,7 +126,7 @@ class Queue:
                 if n>=daily:
                     return None
             row=c.execute("""SELECT * FROM jobs WHERE state='approved' AND mode=? AND model=?
-                AND policy=? ORDER BY rowid LIMIT 1""",(mode,model,POLICY)).fetchone()
+                AND policy=? AND (? IS NULL OR id=?) ORDER BY rowid LIMIT 1""",(mode,model,POLICY,job_id,job_id)).fetchone()
             if row is None:
                 return None
             j=row["id"]
@@ -195,14 +196,18 @@ def openai(job):
                      for p in m.get("content",[]) if p.get("type")=="output_text")
     return result
 
-def run_once(queue,mode,model,cap,provider=openai):
-    job=queue.claim(mode,model,cap)
+def run_once(queue,mode,model,cap,provider=openai,job_id=None):
+    job=queue.claim(mode,model,cap,job_id=job_id)
     if job is None:
         return False
     try:
-        result=(provider(job) if mode=="openai" else
-                "OFFLINE CHECK, NOT AN AI DRAFT\nRole: "+job["role"]+
-                "\nApproved scope saved; live generation was deliberately not used.")
+        if mode=="openai":
+            result=provider(job)
+        elif job["task"].lstrip().startswith("{"):
+            result=packed(operations.execute(job["role"],job["task"]))
+        else:
+            result=("OFFLINE CHECK, NOT AN AI DRAFT\nRole: "+job["role"]+
+                    "\nApproved scope saved; live generation was deliberately not used.")
         if not isinstance(result,str) or not 0<len(result.strip())<=6000:
             raise Rejected("Output outside allowed range")
     except Exception:
