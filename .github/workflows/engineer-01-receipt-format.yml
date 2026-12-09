@@ -1,0 +1,108 @@
+name: Engineer 01 receipt format pilot
+on:
+  push:
+    branches: [engineer-01-receipt-format-pilot]
+    paths: ['.github/workflows/engineer-01-receipt-format.yml']
+permissions:
+  contents: read
+concurrency:
+  group: engineer-01-receipt-format-pilot
+  cancel-in-progress: false
+jobs:
+  edit-and-test:
+    if: github.repository == 'rhodeskent59-byte/agency-agentsetc' && github.ref == 'refs/heads/engineer-01-receipt-format-pilot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prove baseline and test harness
+        shell: bash
+        run: |
+          mkdir -p proof
+          git rev-parse HEAD > proof/base.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess, sys
+          r = subprocess.run([sys.executable, '-m', 'runtime.routine', '--compact'], capture_output=True, text=True, timeout=20)
+          Path('proof/baseline.txt').write_text(r.stdout + r.stderr)
+          assert r.returncode == 2 and 'unrecognized arguments: --compact' in r.stderr, 'Expected an unsupported compact output before running the model'
+          PY
+      - name: Install local CPU inference and get public weights
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/engineer01"
+          CMAKE_BUILD_PARALLEL_LEVEL=3 "$RUNNER_TEMP/engineer01/bin/pip" install --disable-pip-version-check --no-cache-dir --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 'llama-cpp-python==0.3.16'
+          curl --proto '=https' --proto-redir '=https' --fail --location --retry 2 --max-time 240 \
+            'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/ec91a5e98d6165159cfdf2db28a78531d86e8ace/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf' \
+            --output "$RUNNER_TEMP/engineer01.gguf"
+          sha256sum "$RUNNER_TEMP/engineer01.gguf" | cut -d' ' -f1 > proof/model-sha256.txt
+      - name: Generate and test a second model-generated change
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/engineer01/bin/python" - <<'PY'
+          import ast, hashlib, json, os, re, subprocess, sys
+          from pathlib import Path
+          from llama_cpp import Llama
+
+          target = Path('runtime/routine.py')
+          original = target.read_text()
+          flag_anchor = '    a=p.parse_args()'
+          print_anchor = '    print(json.dumps(result,indent=2))'
+          assert original.count(flag_anchor) == original.count(print_anchor) == 1
+          model = Llama(model_path=os.environ['RUNNER_TEMP']+'/engineer01.gguf', n_ctx=3072, n_threads=4, verbose=False)
+          task = ('The existing Python routine pretty-prints a JSON receipt. Add optional --compact to select a single JSON line. '
+                  'Use argparse action store_true, leave default output indented with 2 spaces, and leave the data unchanged. '
+                  'The variable a is the parsed arguments; result is the JSON data. In json.dumps, indent None produces a single line. '
+                  'Return ONLY two one-line Python statements, no explanation or imports. First a p.add_argument statement to insert before parse_args. '
+                  'Second one replacement print(json.dumps(...)) statement using a.compact. Do not hard-code or change the result.')
+          request = task+'\nRelevant public source:\n'+original[original.index('def main():'):]
+          response = model.create_chat_completion(messages=[{'role':'user','content':request}],temperature=0.1,max_tokens=200,seed=11)['choices'][0]['message']['content']
+          Path('proof/model-output.txt').write_text(response)
+          lines = [s.strip() for s in response.splitlines() if s.strip() and not s.strip().startswith('```')]
+          assert len(lines)==2 and all(len(s)<180 for s in lines),'Expected exactly two model-generated statements'
+          a,b=map(ast.parse,lines)
+          def same(x,y):
+              return ast.dump(x,include_attributes=False)==ast.dump(y,include_attributes=False)
+          assert len(a.body)==1 and isinstance(a.body[0],ast.Expr) and isinstance(a.body[0].value,ast.Call)
+          f=a.body[0].value
+          assert same(f.func,ast.parse('p.add_argument',mode='eval').body)
+          assert len(f.args)==1 and isinstance(f.args[0],ast.Constant) and f.args[0].value=='--compact'
+          k={x.arg:x.value for x in f.keywords}
+          assert len(k)==len(f.keywords) and 'action' in k and set(k)<={'action','help','default'}
+          assert isinstance(k['action'],ast.Constant) and k['action'].value=='store_true'
+          assert 'help' not in k or isinstance(k['help'],ast.Constant) and isinstance(k['help'].value,str)
+          assert 'default' not in k or isinstance(k['default'],ast.Constant) and k['default'].value is False
+          assert any(same(b,ast.parse(x)) for x in (
+              'print(json.dumps(result, indent=None if a.compact else 2))',
+              'print(json.dumps(result, indent=2 if not a.compact else None))',
+              'print(json.dumps(result) if a.compact else json.dumps(result, indent=2))',
+          )), 'Model output was outside the approved print behavior'
+          target.write_text(original.replace(flag_anchor,'    '+lines[0]+'\n'+flag_anchor).replace(print_anchor,'    '+lines[1]))
+          def capture(cmd,name):
+              r=subprocess.run(cmd,capture_output=True,text=True,timeout=60)
+              Path('proof',name).write_text(r.stdout+r.stderr)
+              return r
+          normal=capture([sys.executable,'-m','runtime.routine'],'normal.txt')
+          compact=capture([sys.executable,'-m','runtime.routine','--compact'],'compact.txt')
+          assert normal.returncode==compact.returncode==0
+          assert len(normal.stdout.splitlines())>1 and len(compact.stdout.splitlines())==1
+          assert json.loads(normal.stdout)==json.loads(compact.stdout)
+          tested=capture([sys.executable,'-m','unittest','discover','-s','runtime/tests','-v'],'tests.txt')
+          assert tested.returncode==0
+          n=re.search(r'Ran (\d+) tests',tested.stderr);assert n
+          patch=subprocess.check_output(['git','diff','--','runtime/routine.py'])
+          assert patch and subprocess.check_output(['git','diff','--name-only']).decode().strip()=='runtime/routine.py'
+          Path('proof/engineer-01.patch').write_bytes(patch)
+          result={'status':'passed','task':'compact JSON receipts','model_generated_edit':True,'tests_passed':int(n[1]),'preserved_default':True,'identical_json_data':True,'run_id':os.environ.get('GITHUB_RUN_ID'),'patch_sha256':hashlib.sha256(patch).hexdigest(),'pushed_model_output':False,'deployed':False}
+          Path('proof/receipt.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result))
+          PY
+      - name: Keep the second job evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: engineer-01-receipt-format-evidence
+          path: proof/
+          retention-days: 1
