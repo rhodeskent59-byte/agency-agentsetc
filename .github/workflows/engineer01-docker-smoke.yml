@@ -1,0 +1,66 @@
+name: Engineer 01 offline Docker smoke
+on:
+  push:
+    branches: [engineer-01-docker-smoke]
+    paths: ['.github/workflows/engineer01-docker-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  docker-smoke:
+    if: github.repository == 'rhodeskent59-byte/agency-agentsetc' && github.ref == 'refs/heads/engineer-01-docker-smoke'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Load local Docker image
+        run: |
+          mkdir -p proof
+          sha256sum .engineer/engineer01.py > proof/script-sha256.txt
+          docker pull python:3.12-slim
+          docker image inspect python:3.12-slim --format '{{index .RepoDigests 0}}' > proof/image.txt
+      - name: Run real before and after checks with synthetic data
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          base='import argparse\np = argparse.ArgumentParser()\np.add_argument("--label", default="OLD")\nprint(p.parse_args().label)\n'
+          Path('proof/original.py').write_text(base)
+          Path('proof/candidate.py').write_text(base.replace('default="OLD"', 'default="NEW"'))
+          Path('proof/cases.json').write_text(json.dumps([
+              {'kind':'acceptance','name':'new-default','stdout':'NEW\n'},
+              {'kind':'regression','name':'explicit-label','args':['--label','Keep Me'],'stdout':'Keep Me\n'}]))
+          PY
+          python3 .engineer/engineer01.py --source proof/original.py --task 'Change the default label from OLD to NEW' --cases proof/cases.json --candidate proof/candidate.py --out proof/verified
+          set +e
+          python3 .engineer/engineer01.py --source proof/candidate.py --task 'Change the default label from OLD to NEW' --cases proof/cases.json --candidate proof/candidate.py --out proof/already-correct
+          status=$?
+          set -e
+          test "$status" -eq 1
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          positive=json.loads(Path('proof/verified/receipt.json').read_text())
+          negative=json.loads(Path('proof/already-correct/receipt.json').read_text())
+          patch=Path('proof/verified/verified.patch').read_bytes()
+          assert positive['provider']=='offline-candidate' and positive['verdict']=='Verified'
+          assert positive['before'][0]['stdout']=='OLD\n' and not positive['before'][0]['matched']
+          assert positive['before'][1]['matched']
+          assert positive['attempts'][0]['checks'][0]['stdout']=='NEW\n'
+          assert all(c['matched'] for c in positive['attempts'][0]['checks'])
+          assert positive['patch_sha256']==hashlib.sha256(patch).hexdigest()
+          assert negative['verdict']=='Not verified' and not negative['attempts']
+          assert 'Acceptance already passed' in negative['reason']
+          assert not Path('proof/already-correct/verified.patch').exists()
+          result={'docker_smoke':'passed','baseline':'OLD','candidate':'NEW','regression':'Keep Me','no_defect':'Not verified','claude_calls':0,'patch_sha256':positive['patch_sha256'],'script_sha256':hashlib.sha256(Path('.engineer/engineer01.py').read_bytes()).hexdigest()}
+          Path('proof/smoke-receipt.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result))
+          PY
+      - name: Save smoke evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: engineer01-docker-smoke-evidence
+          path: proof/
+          retention-days: 3
