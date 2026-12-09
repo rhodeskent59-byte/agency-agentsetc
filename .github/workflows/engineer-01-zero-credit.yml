@@ -54,7 +54,7 @@ jobs:
           assert original.count(flag_anchor) == original.count(day_anchor) == 1
           model = Llama(model_path=os.environ['RUNNER_TEMP']+'/engineer01.gguf', n_ctx=3072, n_threads=4, verbose=False)
           task = ('Add an optional --date YYYY-MM-DD CLI argument for reproducible replays. '
-                  'Use datetime.date.fromisoformat for validation. Without --date preserve today in America/Denver. '
+                  'The file already imports the date class directly: from datetime import date. Use type=date.fromisoformat, NOT datetime.date.fromisoformat. Without --date preserve today in America/Denver. '
                   'Return ONLY two Python statements on separate lines, no indentation or explanation. '
                   'First: the p.add_argument statement to insert before parse_args; store as a.date. '
                   'Second: the replacement today = assignment. Do not change any other code.')
@@ -73,7 +73,7 @@ jobs:
           assert len(call.args) == 1 and isinstance(call.args[0],ast.Constant) and call.args[0].value == '--date'
           kws = {k.arg:k.value for k in call.keywords}
           assert len(kws) == len(call.keywords) and set(kws) in ({'type'}, {'type','help'})
-          assert are_same(kws['type'],ast.parse('date.fromisoformat',mode='eval').body)
+          assert are_same(kws['type'],ast.parse('date.fromisoformat',mode='eval').body), 'Model must reference the already imported date.fromisoformat'
           assert 'help' not in kws or isinstance(kws['help'],ast.Constant) and isinstance(kws['help'].value,str)
           assert any(are_same(day_ast,ast.parse(x)) for x in (
               'today = a.date or '+old_day,
