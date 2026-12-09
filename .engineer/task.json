@@ -1,0 +1,8 @@
+{
+  "engineer": 1,
+  "summary": "Add a --version option to the rehearsal CLI. Use argparse's version action with version text ETC routine 1.0 so it prints and exits successfully without running the routine. Keep default behavior.",
+  "probe_args": [
+    "--version"
+  ],
+  "stdout_contains": "ETC routine 1.0"
+}
