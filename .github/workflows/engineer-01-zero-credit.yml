@@ -57,7 +57,9 @@ jobs:
                   'The file already imports the date class directly: from datetime import date. Use type=date.fromisoformat, NOT datetime.date.fromisoformat. Without --date preserve today in America/Denver. '
                   'Return ONLY two Python statements on separate lines, no indentation or explanation. '
                   'First: the p.add_argument statement to insert before parse_args; store as a.date. '
-                  'Second: the replacement today = assignment. Do not change any other code.')
+                  'Second: compute today from the runtime argument a.date when present; otherwise reuse the exact original America/Denver clock expression. '
+                  'Never assign a hard-coded date: the rejected previous output used 2023-04-01 and ignored a.date. '
+                  'Do not change any other code.')
           request = task + '\nRelevant public source:\n' + original[original.index('def main():'):]
           answer = model.create_chat_completion(messages=[{'role':'user','content':request}],temperature=0.1,max_tokens=220,seed=7)['choices'][0]['message']['content']
           Path('proof/model-output.txt').write_text(answer)
@@ -88,8 +90,13 @@ jobs:
               return r
           replay = execute([sys.executable,'-m','runtime.routine','--date','2026-12-01'],'replay.txt')
           assert replay.returncode == 0 and json.loads(replay.stdout)['date'] == '2026-12-01'
+          another = execute([sys.executable,'-m','runtime.routine','--date','2026-11-30'],'second-replay.txt')
+          assert another.returncode == 0 and json.loads(another.stdout)['date'] == '2026-11-30'
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          denver_today = datetime.now(ZoneInfo('America/Denver')).date().isoformat()
           default = execute([sys.executable,'-m','runtime.routine'],'default.txt')
-          assert default.returncode == 0 and json.loads(default.stdout)['status'] == 'pass'
+          assert default.returncode == 0 and json.loads(default.stdout)['status'] == 'pass' and json.loads(default.stdout)['date'] == denver_today
           bad = execute([sys.executable,'-m','runtime.routine','--date','not-a-date'],'invalid-date.txt')
           assert bad.returncode == 2 and '--date' in bad.stderr
           tests = execute([sys.executable,'-m','unittest','discover','-s','runtime/tests','-v'],'tests.txt')
