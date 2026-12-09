@@ -56,21 +56,35 @@ jobs:
               baseline=run(cli+args,'baseline.txt')
               assert not (baseline.returncode==0 and expected in baseline.stdout), 'Acceptance probe must fail before implementation'
               model=Llama(model_path=os.environ['RUNNER_TEMP']+'/engineer.gguf',n_ctx=4096,n_threads=4,verbose=False)
-              task_prompt=('Edit one existing section of runtime/routine.py for this approved, benign CLI or report request. '
-                  'No new imports, network, files, subprocesses or dependencies. Do not change queue handling. '
-                  'Return ONLY a JSON object with string keys "old" and "new". The old text must appear exactly once in main(), include its exact Python indentation, and new text replaces it. '
-                  'For a new argparse flag you can replace the parse_args line with your new argument line plus the original parse_args line. '
-                  'Output valid JSON with escaped newlines.\nRequest: '+task['summary']+'\nExpected stdout contains: '+expected+
+              task_prompt=('Implement a small approved Python CLI/report edit. No new imports, dependencies, filesystem or network access. '
+                  'Return ONLY a JSON object with exactly three string keys: operation, anchor, code. '
+                  'Use operation insert_before to keep the anchor or replace_line to replace it. '
+                  'Anchor is a whole existing line without leading whitespace; code is one new line without leading whitespace. '
+                  'For example, to insert a print before a return, use {"operation":"insert_before","anchor":"return 0","code":"print(123)"}. '
+                  'For a new argument, use insert_before with anchor a=p.parse_args() and keep the parser constructor unchanged. '
+                  '\nRequest: '+task['summary']+'\nExpected stdout contains: '+expected+
                   '\nInvocation args: '+json.dumps(args)+'\nExact editable function:\n'+original[original.index('def main():'):])
-              response=model.create_chat_completion(messages=[{'role':'user','content':task_prompt}],temperature=0.1,max_tokens=480,seed=11)['choices'][0]['message']['content']
+              response=model.create_chat_completion(messages=[{'role':'user','content':task_prompt}],temperature=0.1,max_tokens=320,seed=11)['choices'][0]['message']['content']
               Path('proof/model-output.txt').write_text(response)
-              cleaned=re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$','',response.strip())
-              patch=json.loads(cleaned)
-              assert set(patch)=={'old','new'} and all(isinstance(v,str) and 0<len(v)<=900 for v in patch.values())
+              cleaned=response.strip()
+              if cleaned.startswith('\x60\x60\x60') and cleaned.endswith('\x60\x60\x60'):
+                  cleaned=cleaned.split('\n',1)[1].rsplit('\n',1)[0]
+              def unique(pairs):
+                  out=dict(pairs)
+                  assert len(out)==len(pairs),'Duplicate response key'
+                  return out
+              patch=json.loads(cleaned,object_pairs_hook=unique)
+              assert set(patch)=={'operation','anchor','code'} and all(isinstance(v,str) and 0<len(v)<=240 and '\r' not in v and '\n' not in v for v in patch.values())
+              assert patch['operation'] in {'insert_before','replace_line'}
               start=original.index('def main():'); end=original.index('if __name__')
-              editable=original[start:end]
-              assert editable.count(patch['old'])==1
-              candidate=original[:start]+editable.replace(patch['old'],patch['new'],1)+original[end:]
+              editable=original[start:end].splitlines(keepends=True)
+              pos=[i for i,line in enumerate(editable) if line.strip()==patch['anchor'].strip()]
+              assert len(pos)==1 and editable[pos[0]].startswith('    ')
+              i=pos[0]; line=editable[i]; indentation=line[:len(line)-len(line.lstrip())]
+              assert patch['code']==patch['code'].strip()
+              edit=indentation+patch['code']+'\n'
+              editable[i]=edit+line if patch['operation']=='insert_before' else edit
+              candidate=original[:start]+''.join(editable)+original[end:]
               assert candidate != original
               before=ast.parse(original)
               after=ast.parse(candidate)
