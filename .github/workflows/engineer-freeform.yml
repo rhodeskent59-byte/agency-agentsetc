@@ -60,11 +60,10 @@ jobs:
                   'Return ONLY a JSON object with exactly three string keys: operation, anchor, code. '
                   'Use operation insert_before to keep the anchor or replace_line to replace it. '
                   'Anchor is a whole existing line without leading whitespace; code is one new line without leading whitespace. '
-                  'For example, to insert a print before a return, use {"operation":"insert_before","anchor":"return 0","code":"print(123)"}. '
                   'For a new argument, use insert_before with anchor a=p.parse_args() and keep the parser constructor unchanged. '
                   '\nRequest: '+task['summary']+'\nExpected stdout contains: '+expected+
                   '\nInvocation args: '+json.dumps(args)+'\nExact editable function:\n'+original[original.index('def main():'):])
-              response=model.create_chat_completion(messages=[{'role':'user','content':task_prompt}],temperature=0.1,max_tokens=320,seed=11)['choices'][0]['message']['content']
+              response=model.create_chat_completion(messages=[{'role':'system','content':'Solve the current request using the supplied source. Output a single JSON edit and no explanation.'},{'role':'user','content':task_prompt}],temperature=0.1,max_tokens=320,seed=11)['choices'][0]['message']['content']
               Path('proof/model-output.txt').write_text(response)
               cleaned=response.strip()
               if cleaned.startswith('\x60\x60\x60') and cleaned.endswith('\x60\x60\x60'):
