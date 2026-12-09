@@ -1,6 +1,6 @@
 {
   "engineer": 1,
-  "summary": "Add a --version option to the rehearsal CLI. Use argparse's version action with version text ETC routine 1.0 so it prints and exits successfully without running the routine. Keep default behavior.",
+  "summary": "Add a --version command-line flag before a=p.parse_args(). Keep the parser constructor untouched. Add the flag with p.add_argument, using action='version' and version='ETC routine 1.0' so it prints and exits without running the routine. The old text must match the indentation exactly. Do not change default output.",
   "probe_args": [
     "--version"
   ],
