@@ -56,7 +56,9 @@ jobs:
                   'Use argparse action store_true, leave default output indented with 2 spaces, and leave the data unchanged. '
                   'The variable a is the parsed arguments; result is the JSON data. In json.dumps, indent None produces a single line. '
                   'Return ONLY two one-line Python statements, no explanation or imports. First a p.add_argument statement to insert before parse_args. '
-                  'Second one replacement print(json.dumps(...)) statement using a.compact. Do not hard-code or change the result.')
+                  'Second, keep the existing outer print call; replace only the value of its indent keyword with a conditional on a.compact. '
+                  'The second line MUST begin with print(json.dumps(result, indent= and end with two closing parentheses. '
+                  'Do not assign result or write a line beginning result =: that would make stdout empty. Do not change the JSON data.')
           request = task+'\nRelevant public source:\n'+original[original.index('def main():'):]
           response = model.create_chat_completion(messages=[{'role':'user','content':request}],temperature=0.1,max_tokens=200,seed=11)['choices'][0]['message']['content']
           Path('proof/model-output.txt').write_text(response)
