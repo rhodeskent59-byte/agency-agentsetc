@@ -1,0 +1,39 @@
+name: Engineer 01 last-item canary
+on:
+  push:
+    branches: [engineer-01-docker-smoke]
+    paths: ['.github/workflows/engineer01-last-item.yml']
+permissions:
+  contents: read
+jobs:
+  offline-verification:
+    if: github.repository == 'rhodeskent59-byte/agency-agentsetc' && github.ref == 'refs/heads/engineer-01-docker-smoke'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run independent Docker tests with a known candidate
+        run: |
+          docker pull python:3.12-slim
+          python3 .engineer/total_canary.py --offline --out proof
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          r=json.loads(Path('proof/receipt.json').read_text())
+          assert r['verdict']=='Verified' and r['provider']=='offline-candidate'
+          assert [x['stdout'].strip() for x in r['before']]==['5','0','0','2']
+          assert [x['matched'] for x in r['before']]==[False,False,True,True]
+          assert [x['stdout'].strip() for x in r['attempts'][0]['checks']]==['10','9','0','2']
+          assert all(x['matched'] for x in r['attempts'][0]['checks'])
+          assert hashlib.sha256(Path('proof/verified.patch').read_bytes()).hexdigest()==r['patch_sha256']
+          print(json.dumps({'canary':'last-item','docker':'passed','before':[5,0,0,2],'after':[10,9,0,2],'claude_calls':0}))
+          PY
+      - name: Save canary receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: engineer01-last-item-offline-proof
+          path: proof/
+          retention-days: 3
