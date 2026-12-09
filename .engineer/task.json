@@ -1,6 +1,6 @@
 {
   "engineer": 1,
-  "summary": "Add a --version option with argparse's version action. Insert the argument before parsing; do not replace the parser. It should print ETC routine 1.0 and exit successfully.",
+  "summary": "Add --version to the argparse CLI. Insert one p.add_argument statement immediately before a=p.parse_args(). Use argparse's version action and print ETC routine 1.0. No other changes.",
   "probe_args": [
     "--version"
   ],
