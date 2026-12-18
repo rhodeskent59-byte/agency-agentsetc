@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "sites": [
+    {
+      "slug": "live-voice",
+      "title": "Brain • Live Voice Agent",
+      "url": null
+    },
+    {
+      "slug": "feelings",
+      "title": "Brain • Feelings Research",
+      "url": null
+    },
+    {
+      "slug": "fault-codes",
+      "title": "Universal Fault Code Registry",
+      "url": null
+    },
+    {
+      "slug": "ai-office",
+      "title": "ETC HQ • AI Employees",
+      "url": null
+    },
+    {
+      "slug": "personal-brain",
+      "title": "Personal Brain • Life Hub",
+      "url": null
+    }
+  ],
+  "publisher": "Vercel previews to be populated after verification",
+  "published_at": null
+}
