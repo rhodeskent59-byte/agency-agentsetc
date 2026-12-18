@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "report_date": "2026-12-18",
+  "report_timezone": "America/Denver",
+  "publication": "sanitized public engineering summary",
+  "auto_publish_verified": false,
+  "refresh_policy": "Client checks public GitHub status feed on refresh; scheduled publisher requires its first verified receipt.",
+  "slug": "personal-brain",
+  "title": "Personal Brain • Life Hub",
+  "tag": "MEMORY / VAULT",
+  "state": "Obsidian-compatible vault archived; live recall and sync acceptance pending",
+  "detail": "An existing seven-folder Markdown knowledge vault and setup guide were located in the personal Library. Draft identity and operating notes exist; owner review, source permissions, and an end-to-end retrieval test are outstanding.",
+  "schedule": "Every hour at :20 MT",
+  "metrics": [
+    [
+      "Vault domains",
+      "7",
+      "documented inventory"
+    ],
+    [
+      "Core identity",
+      "Draft",
+      "owner approval pending"
+    ],
+    [
+      "Source retrieval test",
+      "Pending",
+      "not verified"
+    ],
+    [
+      "Live sync",
+      "Not established",
+      "do not assume"
+    ]
+  ],
+  "tests": [
+    {
+      "id": "VAULT-INVENTORY",
+      "result": "ARCHIVE VERIFIED",
+      "scope": "Seven numbered folder indexes and key Markdown operating files inventoried",
+      "source": "Brian-setup-guide.md, original vault archive"
+    },
+    {
+      "id": "VAULT-HANDOFF",
+      "result": "PENDING",
+      "scope": "Source-grounded retrieval, export roundtrip, identity review, and permission record still needed",
+      "source": "Brian setup guide task list"
+    }
+  ],
+  "blockers": [
+    "Approved identity, scope and connector permissions are missing.",
+    "First verifiable source-to-answer retrieval and export roundtrip remain open.",
+    "Personal documents must not be published to public status feeds."
+  ],
+  "next_steps": [
+    "Confirm the Brain identity and least-privilege source list.",
+    "Verify one real source retrieval with a supporting citation.",
+    "Test export and reopen of the vault; log a durable handoff."
+  ],
+  "source_links": [
+    {
+      "label": "Private Brain Workspace",
+      "url": "https://brian-brain-workspace.archedspark6.chatgpt.site"
+    }
+  ]
+}
