@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "report_date": "2026-12-18",
+  "report_timezone": "America/Denver",
+  "publication": "sanitized public engineering summary",
+  "auto_publish_verified": false,
+  "refresh_policy": "Client checks public GitHub status feed on refresh; scheduled publisher requires its first verified receipt.",
+  "slug": "fault-codes",
+  "title": "Universal Fault Code Registry",
+  "tag": "HOUSE-OBD / QUALITY",
+  "state": "Live database verified; acceptance and release still blocked",
+  "detail": "The live OBD registry was inspected directly through its connected Supabase project. Code counts are real database rows, not proof of diagnostic accuracy, code certification, or field validation.",
+  "schedule": "Every hour at :10 MT",
+  "metrics": [
+    [
+      "Canonical codes",
+      "118",
+      "live SQL count"
+    ],
+    [
+      "Validation entries",
+      "118",
+      "live SQL count"
+    ],
+    [
+      "Evidence sources",
+      "23",
+      "live SQL count"
+    ],
+    [
+      "Protocol mappings",
+      "9",
+      "live SQL count"
+    ],
+    [
+      "OEM mappings",
+      "2",
+      "live SQL count"
+    ]
+  ],
+  "tests": [
+    {
+      "id": "DB-READ-2026-12-18",
+      "result": "READ VERIFIED",
+      "scope": "Counts: canonical 118; OEM 2; protocol 9; sources 23; validation 118; gates 118",
+      "source": "Connected Supabase project obd, read-only SQL"
+    },
+    {
+      "id": "SECURITY-ADVISOR",
+      "result": "WARN",
+      "scope": "Privileged function public.rls_auto_enable() callable by anon/authenticated; RLS on six registry tables has no policies",
+      "source": "Supabase project security advisor"
+    },
+    {
+      "id": "PERF-ADVISOR",
+      "result": "3 INFO",
+      "scope": "Three foreign keys without covering indexes",
+      "source": "Supabase performance advisor"
+    }
+  ],
+  "blockers": [
+    "Authenticated evidence-to-protocol associations are not accepted yet.",
+    "Security warning on privileged function requires controlled remediation.",
+    "OEM applicability, physical tests, licensing, and independent release approval remain incomplete."
+  ],
+  "next_steps": [
+    "Review and fix public execution permission of privileged function in an authorized migration.",
+    "Close evidence-to-protocol provenance and equipment applicability gaps.",
+    "Complete bench and independent reviewer gates before commercial validation claims."
+  ],
+  "source_links": [
+    {
+      "label": "Private Supabase project (sign-in)",
+      "url": "https://supabase.com/dashboard/project/pzddjmkrjwiwrdkbeyig"
+    }
+  ]
+}
