@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "report_date": "2026-12-18",
+  "report_timezone": "America/Denver",
+  "publication": "sanitized public engineering summary",
+  "auto_publish_verified": false,
+  "refresh_policy": "Client checks public GitHub status feed on refresh; scheduled publisher requires its first verified receipt.",
+  "slug": "ai-office",
+  "title": "ETC HQ • AI Employees",
+  "tag": "OFFICE / WORKFORCE",
+  "state": "Existing code repositories; 24/7 employee runtime not independently verified",
+  "detail": "The existing private omnihq repository is accessible, and prior engineer-sandbox checks passed. The 130-employee goal describes a planned workforce, not 130 confirmed autonomous workers.",
+  "schedule": "Every hour at :15 MT",
+  "metrics": [
+    [
+      "HQ GitHub repository",
+      "Accessible",
+      "private; account sign-in"
+    ],
+    [
+      "Engineer 01 earlier tests",
+      "39 passed",
+      "historical checkpoint"
+    ],
+    [
+      "130-seat goal",
+      "Planned",
+      "not live verification"
+    ],
+    [
+      "Real task delivery",
+      "Needs receipt",
+      "not independently verified"
+    ]
+  ],
+  "tests": [
+    {
+      "id": "GITHUB-READ",
+      "result": "VERIFIED",
+      "scope": "Read current metadata for rhodeskent59-byte/omnihq, main branch",
+      "source": "Authenticated GitHub connector"
+    },
+    {
+      "id": "ENGINEER-01",
+      "result": "39 PASSED",
+      "scope": "Previously recorded sandbox acceptance; not rerun in this site build",
+      "source": "Historical engineering checkpoint"
+    }
+  ],
+  "blockers": [
+    "Confirm current task queue and end-to-end approved execution receipts.",
+    "Voice for each agent and full 130-seat runtime remain unverified.",
+    "Secure scheduling, monitoring and agent permission boundaries are not accepted."
+  ],
+  "next_steps": [
+    "Reproduce Engineer 01 controls against the current code.",
+    "Connect submit → approve → run → receipt on an authorized workflow.",
+    "Measure tasks actually completed rather than seats configured."
+  ],
+  "source_links": [
+    {
+      "label": "Private ETC HQ repository (sign-in)",
+      "url": "https://github.com/rhodeskent59-byte/omnihq"
+    }
+  ]
+}
