@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "report_date": "2026-12-18",
+  "report_timezone": "America/Denver",
+  "publication": "sanitized public engineering summary",
+  "auto_publish_verified": false,
+  "refresh_policy": "Client checks public GitHub status feed on refresh; scheduled publisher requires its first verified receipt.",
+  "slug": "live-voice",
+  "title": "Brain • Live Voice Agent",
+  "tag": "VOICE / CONTINUITY",
+  "state": "Prototype tested; end-to-end live voice not yet verified",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified.",
+  "schedule": "Every hour at :05 MT",
+  "metrics": [
+    [
+      "VT-039 latest checks",
+      "4/6",
+      "two failed"
+    ],
+    [
+      "VT-038 checks",
+      "6/6",
+      "prior checkpoint"
+    ],
+    [
+      "VT-036 PCM tests",
+      "96/96",
+      "software only"
+    ],
+    [
+      "Physical speaker test",
+      "Unverified",
+      "not a pass"
+    ]
+  ],
+  "tests": [
+    {
+      "id": "VT-039",
+      "result": "4/6 PASS",
+      "scope": "word-aligned emphasis; word-order and identical-audio controls failed",
+      "source": "December 18 engineering checkpoint"
+    },
+    {
+      "id": "VT-038",
+      "result": "6/6 PASS",
+      "scope": "7 speech samples with matched overall RMS",
+      "source": "December 18 engineering checkpoint"
+    },
+    {
+      "id": "VT-036",
+      "result": "96/96 PASS",
+      "scope": "real-time paced PCM cancellation in a software buffer",
+      "source": "December 18 engineering checkpoint"
+    }
+  ],
+  "blockers": [
+    "Resolve eSpeak word-event parsing and waveform repeatability.",
+    "Verify microphone-to-speaker streaming with observable interruption and reconnect.",
+    "Human listener assessments and cross-system handoff receipts remain missing."
+  ],
+  "next_steps": [
+    "Isolate synthesizer state to repair two failed VT-039 controls.",
+    "Connect revision-aware PCM cancellation to a physical output device.",
+    "Log real playback latency and an end-to-end reconnect session."
+  ],
+  "source_links": [
+    {
+      "label": "Engineering repository",
+      "url": "https://github.com/rhodeskent59-byte/agency-agentsetc"
+    }
+  ]
+}
