@@ -4,29 +4,30 @@
     {
       "slug": "live-voice",
       "title": "Brain • Live Voice Agent",
-      "url": null
+      "url": "https://etc-lab-live-voice-rhodeskent59-2625.vercel.app"
     },
     {
       "slug": "feelings",
       "title": "Brain • Feelings Research",
-      "url": null
+      "url": "https://etc-lab-feelings-rhodeskent59-2625.vercel.app"
     },
     {
       "slug": "fault-codes",
       "title": "Universal Fault Code Registry",
-      "url": null
+      "url": "https://etc-lab-fault-codes-rhodeskent59-2625.vercel.app"
     },
     {
       "slug": "ai-office",
       "title": "ETC HQ • AI Employees",
-      "url": null
+      "url": "https://etc-lab-ai-office-rhodeskent59-2625.vercel.app"
     },
     {
       "slug": "personal-brain",
       "title": "Personal Brain • Life Hub",
-      "url": null
+      "url": "https://etc-lab-personal-brain-rhodeskent59-2625.vercel.app"
     }
   ],
-  "publisher": "Vercel previews to be populated after verification",
-  "published_at": null
+  "publisher": "Five Vercel deployment aliases returned READY",
+  "published_at": "2026-12-18",
+  "notes": "Aliases are protected by Vercel authentication; public GitHub telemetry contains sanitized status only."
 }
