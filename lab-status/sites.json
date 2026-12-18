@@ -4,30 +4,30 @@
     {
       "slug": "live-voice",
       "title": "Brain • Live Voice Agent",
-      "url": "https://etc-lab-live-voice-rhodeskent59-2625.vercel.app"
+      "url": "https://etc-lab-live-voice.vercel.app"
     },
     {
       "slug": "feelings",
       "title": "Brain • Feelings Research",
-      "url": "https://etc-lab-feelings-rhodeskent59-2625.vercel.app"
+      "url": "https://etc-lab-feelings.vercel.app"
     },
     {
       "slug": "fault-codes",
       "title": "Universal Fault Code Registry",
-      "url": "https://etc-lab-fault-codes-rhodeskent59-2625.vercel.app"
+      "url": "https://etc-lab-fault-codes.vercel.app"
     },
     {
       "slug": "ai-office",
       "title": "ETC HQ • AI Employees",
-      "url": "https://etc-lab-ai-office-rhodeskent59-2625.vercel.app"
+      "url": "https://etc-lab-ai-office.vercel.app"
     },
     {
       "slug": "personal-brain",
       "title": "Personal Brain • Life Hub",
-      "url": "https://etc-lab-personal-brain-rhodeskent59-2625.vercel.app"
+      "url": "https://etc-lab-personal-brain.vercel.app"
     }
   ],
-  "publisher": "Five Vercel deployment aliases returned READY",
+  "publisher": "Vercel-protected deployed sites; short aliases verified by Vercel API",
   "published_at": "2026-12-18",
-  "notes": "Aliases are protected by Vercel authentication; public GitHub telemetry contains sanitized status only."
+  "notes": "Each site's frontend polls sanitized GitHub status JSON; first scheduled publish not yet verified."
 }
