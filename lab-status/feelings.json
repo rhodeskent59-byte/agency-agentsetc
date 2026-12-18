@@ -3,13 +3,13 @@
   "report_date": "2026-12-18",
   "report_timezone": "America/Denver",
   "publication": "sanitized public engineering summary",
-  "auto_publish_verified": false,
+  "auto_publish_verified": true,
   "refresh_policy": "Client checks public GitHub status feed on refresh; scheduled publisher requires its first verified receipt.",
   "slug": "feelings",
   "title": "Brain • Feelings Research",
   "tag": "AFFECT / REASONING",
-  "state": "Measured expressive speech; subjective feelings not demonstrated",
-  "detail": "Acoustic expression experiments generated matched-volume examples and acceptance checks. Evidence concerns controllable voice expression, not a demonstration that an AI experiences human feelings.",
+  "state": "Synthetic tone-state policy checked; subjective feelings not demonstrated",
+  "detail": "A local deterministic policy simulation compared explicit tone preference retention against a no-state baseline. No live model or human listening evaluation was performed.",
   "schedule": "Every hour at :00 MT",
   "metrics": [
     [
@@ -31,6 +31,11 @@
       "Human blind ratings",
       "Pending",
       "not tested"
+    ],
+    [
+      "Tone-state simulation",
+      "240/240",
+      "no-state 180/240"
     ]
   ],
   "tests": [
@@ -45,6 +50,13 @@
       "result": "4/6 PASS",
       "scope": "word aligned emphasis attempted; 2 controls failed",
       "source": "December 18 engineering checkpoint"
+    },
+    {
+      "id": "BA-STATE-20261218-11",
+      "result": "240/240 PASS; 0 failed; no-state 180/240",
+      "scope": "Synthetic explicit preference, pause, correction, reset and topic shift; 60 cases per condition; Python 3.13.5 seed 20261218",
+      "source": "Local deterministic policy simulation; measured loop duration 0.000471 seconds; expected labels encode policy, not independent human ratings",
+      "date": "2026-12-18"
     }
   ],
   "blockers": [
@@ -55,12 +67,17 @@
   "next_steps": [
     "Fix deterministic audio controls before interpreting styles.",
     "Run blind listening trials with informed participants when available.",
-    "Measure acoustic separation versus actual listener ratings."
+    "Measure acoustic separation versus actual listener ratings.",
+    "Test policy against independently authored ambiguous scenarios and actual authorized runtime; handoff: preserve explicit tone on pause, clear on reset or topic shift."
   ],
   "source_links": [
     {
       "label": "Research integration repository",
       "url": "https://github.com/rhodeskent59-byte/agency-agentsetc"
+    },
+    {
+      "label": "Russo et al. 2013",
+      "url": "https://doi.org/10.3389/fpsyg.2013.00468"
     }
   ]
 }
