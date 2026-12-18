@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "report_date": "2026-12-18",
+  "report_timezone": "America/Denver",
+  "publication": "sanitized public engineering summary",
+  "auto_publish_verified": false,
+  "refresh_policy": "Client checks public GitHub status feed on refresh; scheduled publisher requires its first verified receipt.",
+  "slug": "feelings",
+  "title": "Brain • Feelings Research",
+  "tag": "AFFECT / REASONING",
+  "state": "Measured expressive speech; subjective feelings not demonstrated",
+  "detail": "Acoustic expression experiments generated matched-volume examples and acceptance checks. Evidence concerns controllable voice expression, not a demonstration that an AI experiences human feelings.",
+  "schedule": "Every hour at :00 MT",
+  "metrics": [
+    [
+      "Acoustic checks VT-038",
+      "6/6",
+      "recorded pass"
+    ],
+    [
+      "Generated samples VT-038",
+      "7",
+      "local synthesis"
+    ],
+    [
+      "VT-039 revised checks",
+      "4/6",
+      "two failures"
+    ],
+    [
+      "Human blind ratings",
+      "Pending",
+      "not tested"
+    ]
+  ],
+  "tests": [
+    {
+      "id": "VT-038",
+      "result": "6/6 PASS",
+      "scope": "emphasis, energy, clipping, duration, waveform control",
+      "source": "December 18 engineering checkpoint"
+    },
+    {
+      "id": "VT-039",
+      "result": "4/6 PASS",
+      "scope": "word aligned emphasis attempted; 2 controls failed",
+      "source": "December 18 engineering checkpoint"
+    }
+  ],
+  "blockers": [
+    "Blind human listening evaluation has not been conducted.",
+    "Word alignment and sample repeatability need repair.",
+    "Music-to-affect experiments require controlled, rights-safe source material."
+  ],
+  "next_steps": [
+    "Fix deterministic audio controls before interpreting styles.",
+    "Run blind listening trials with informed participants when available.",
+    "Measure acoustic separation versus actual listener ratings."
+  ],
+  "source_links": [
+    {
+      "label": "Research integration repository",
+      "url": "https://github.com/rhodeskent59-byte/agency-agentsetc"
+    }
+  ]
+}
