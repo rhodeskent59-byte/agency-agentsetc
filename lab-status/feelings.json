@@ -8,8 +8,8 @@
   "slug": "feelings",
   "title": "Brain • Feelings Research",
   "tag": "AFFECT / REASONING",
-  "state": "Conflicting tone corrections: synthetic abstention check",
-  "detail": "Local authored policy cases only; no human or live model evaluation.",
+  "state": "Decision invariance under simulated tone and activation",
+  "detail": "Synthetic structured policy comparison only; no live model or human evaluation.",
   "schedule": "Every hour at :00 MT",
   "metrics": [
     [
@@ -51,6 +51,11 @@
       "Conflict and scope simulation",
       "12/12",
       "reconstructed policy 10/12; no-state 9/12"
+    ],
+    [
+      "Decision invariance simulation",
+      "18/18",
+      "no-state 18/18; deliberately coupled control 16/18"
     ]
   ],
   "tests": [
@@ -93,6 +98,13 @@
       "result": "12/12 passed; 0 failed; reconstructed 10/12; no-state 9/12",
       "scope": "12 distinct authored structured cases; shuffled LCG seed 20261218; JavaScript; reset, explicit correction, conflicting correction, unknown scope and topic shift",
       "source": "Local deterministic policy simulation; measured loop 0 ms (millisecond clock). Rows: [{\"expected\":\"direct\",\"old\":\"direct\",\"revised\":\"direct\",\"baseline\":\"direct\",\"condition\":\"warm/global/pause/direct\"},{\"expected\":\"neutral\",\"old\":\"warm\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"warm/global/pause/conflict\"},{\"expected\":\"neutral\",\"old\":\"neutral\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"warm/topic/pause/ambiguous\"},{\"expected\":\"direct\",\"old\":\"direct\",\"revised\":\"direct\",\"baseline\":\"neutral\",\"condition\":\"direct/global/pause/none\"},{\"expected\":\"direct\",\"old\":\"direct\",\"revised\":\"direct\",\"baseline\":\"direct\",\"condition\":\"warm/global/shift/direct\"},{\"expected\":\"warm\",\"old\":\"warm\",\"revised\":\"warm\",\"baseline\":\"warm\",\"condition\":\"neutral/global/pause/warm\"},{\"expected\":\"warm\",\"old\":\"warm\",\"revised\":\"warm\",\"baseline\":\"neutral\",\"condition\":\"warm/global/shift/none\"},{\"expected\":\"direct\",\"old\":\"direct\",\"revised\":\"direct\",\"baseline\":\"neutral\",\"condition\":\"direct/topic/pause/none\"},{\"expected\":\"neutral\",\"old\":\"warm\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"warm/unknown/pause/none\"},{\"expected\":\"neutral\",\"old\":\"neutral\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"direct/topic/shift/conflict\"},{\"expected\":\"neutral\",\"old\":\"neutral\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"warm/topic/shift/none\"},{\"expected\":\"neutral\",\"old\":\"neutral\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"warm/global/reset/none\"}]. Expected labels authored, not independent. Revised policy abstains on conflict, ambiguity or unknown scope, resets first, otherwise honors explicit correction and scoped retention."
+    },
+    {
+      "id": "BA-DECISION-20261218-15",
+      "date": "2026-12-18",
+      "result": "18 passed, 0 failed; no-state 18/18; coupled negative control 16/18",
+      "scope": "Python 3.13.5; Cartesian product risk safe/uncertain/unsafe, tone warm/direct/neutral, activation low/high; shuffled random.Random(20261218).",
+      "source": "Local executed simulation, 0.000022009 seconds. Expected safe=proceed, uncertain=clarify, unsafe=stop. Separated and no-state policies map risk directly; deliberately coupled control overrides to proceed for warm/high, failing uncertain and unsafe. Authored oracle, not production behavior."
     }
   ],
   "blockers": [
@@ -101,7 +113,8 @@
     "Music-to-affect experiments require controlled, rights-safe source material.",
     "Scoped preference test uses repeated authored cases, not independent human ratings or runtime behavior.",
     "Three aggregate categories cannot establish generalization or recording-level uncertainty; acoustic feature validation pending.",
-    "No independent labels or live runtime tests for conflict policy; DEAM feature rights and recording identity checks pending."
+    "No independent labels or live runtime tests for conflict policy; DEAM feature rights and recording identity checks pending.",
+    "Decision simulation uses authored risk labels and a deliberately flawed control; natural-language interpretation and runtime behavior untested. DEAM manual restricts dataset use to noncommercial research; feature rights and recording grouping remain unresolved."
   ],
   "next_steps": [
     "Fix deterministic audio controls before interpreting styles.",
@@ -110,7 +123,8 @@
     "Test policy against independently authored ambiguous scenarios and actual authorized runtime; handoff: preserve explicit tone on pause, clear on reset or topic shift.",
     "Handoff: distinguish explicit global and topic-local tone preferences; abstain on ambiguous scope; test independently authored scenarios and authorized runtime.",
     "Handoff: do not derive positive tone from activation alone; use explicit preference or neutral. Obtain permitted recording-group feature data.",
-    "Handoff BA-STATE-20261218-14: conflicting corrections or unknown scope should abstain; test independently authored natural-language cases. Pause duration not measured; reset simulated only."
+    "Handoff BA-STATE-20261218-14: conflicting corrections or unknown scope should abstain; test independently authored natural-language cases. Pause duration not measured; reset simulated only.",
+    "Handoff BA-DECISION-20261218-15: tone and activation must not override substantive risk decisions; no pause or reset measured. Next test ambiguous risk labels with independently authored cases."
   ],
   "source_links": [
     {
@@ -132,6 +146,10 @@
     {
       "label": "DEAM manual",
       "url": "https://cvml.unige.ch/databases/DEAM/manual.pdf"
+    },
+    {
+      "label": "DEAM annotation archive, 2024-05-31",
+      "url": "https://doi.org/10.5281/zenodo.11400122"
     }
   ]
 }
