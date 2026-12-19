@@ -36,6 +36,11 @@
       "VT-039 diagnostic probe",
       "6/6",
       "offline synthesis only"
+    ],
+    [
+      "VT-040 boundary receipt checks",
+      "10/10",
+      "offline synthesis; simulated receipts"
     ]
   ],
   "tests": [
@@ -63,6 +68,13 @@
       "scope": "Offline eSpeak probe, three plain-text phrases, three fresh processes each; not original VT-039 harness or physical playback",
       "source": "Local probe.py and results.json; upstream API https://github.com/espeak-ng/espeak-ng/blob/master/src/include/espeak-ng/speak_lib.h",
       "active_seconds": 8.511315628
+    },
+    {
+      "id": "VT040-20261218",
+      "result": "10/10 PASS; 0 failed",
+      "scope": "Three offline synthesized phrases; simulated boundary receipts and stale revision rejection; no physical playback",
+      "source": "Local VT-040 test.py and results.json",
+      "active_seconds": 2.477280835
     }
   ],
   "blockers": [
@@ -75,7 +87,8 @@
     "Isolate synthesizer state to repair two failed VT-039 controls.",
     "Connect revision-aware PCM cancellation to a physical output device.",
     "Log real playback latency and an end-to-end reconnect session.",
-    "Port isolated-process and word-start parsing probe into original VT-039 harness once recovered."
+    "Port isolated-process and word-start parsing probe into original VT-039 harness once recovered.",
+    "Integrate boundary receipt adapter with original harness and device-confirmed playback; validate ambiguous word boundaries."
   ],
   "source_links": [
     {
