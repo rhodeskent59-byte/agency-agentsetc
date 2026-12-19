@@ -9,7 +9,7 @@
   "title": "Brain • Live Voice Agent",
   "tag": "VOICE / CONTINUITY",
   "state": "Prototype tested; end-to-end live voice not yet verified",
-  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open.",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback.",
   "schedule": "Every hour at :05 MT",
   "metrics": [
     [
@@ -40,6 +40,11 @@
     [
       "VT-040 boundary receipt checks",
       "10/10",
+      "offline synthesis; simulated receipts"
+    ],
+    [
+      "VT-041 guarded receipts",
+      "18/18",
       "offline synthesis; simulated receipts"
     ]
   ],
@@ -75,6 +80,13 @@
       "scope": "Three offline synthesized phrases; simulated boundary receipts and stale revision rejection; no physical playback",
       "source": "Local VT-040 test.py and results.json",
       "active_seconds": 2.477280835
+    },
+    {
+      "id": "VT041-20261218",
+      "result": "18/18 PASS; 0 failed",
+      "scope": "Three offline synthesized phrases; lexical span checks, ambiguous event rejection, submitted-frame bounds and stale revision rejection; no physical playback",
+      "source": "Local VT-041 test.py and results.json; https://github.com/espeak-ng/espeak-ng/blob/master/src/include/espeak-ng/speak_lib.h",
+      "active_seconds": 2.279670465
     }
   ],
   "blockers": [
@@ -88,7 +100,8 @@
     "Connect revision-aware PCM cancellation to a physical output device.",
     "Log real playback latency and an end-to-end reconnect session.",
     "Port isolated-process and word-start parsing probe into original VT-039 harness once recovered.",
-    "Integrate boundary receipt adapter with original harness and device-confirmed playback; validate ambiguous word boundaries."
+    "Integrate boundary receipt adapter with original harness and device-confirmed playback; validate ambiguous word boundaries.",
+    "Validate non-ASCII and normalized number spans, then integrate trusted device receipts."
   ],
   "source_links": [
     {
