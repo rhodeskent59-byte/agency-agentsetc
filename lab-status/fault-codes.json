@@ -8,7 +8,7 @@
   "slug": "fault-codes",
   "title": "Universal Fault Code Registry",
   "tag": "HOUSE-OBD / QUALITY",
-  "state": "Source metadata checks passed; review readiness failed",
+  "state": "Candidate references consistent; evidence and reviewer identifiers absent",
   "detail": "The live OBD registry was inspected directly through its connected Supabase project. Code counts are real database rows, not proof of diagnostic accuracy, code certification, or field validation.",
   "schedule": "Every hour at :10 MT",
   "metrics": [
@@ -70,13 +70,21 @@
       "scope": "9/9 protocol records match source URL and have version and section; 2/2 OEM records match source URL and have model scope, revision and page. Review readiness failed: zero release gate rows have all evidence, reviewer and signoff identifiers populated. Metadata presence is not authentication. No diagnostic or physical tests ran.",
       "source": "Authenticated read-only database aggregate audit",
       "observed_query_duration_ms": 1055
+    },
+    {
+      "id": "REGISTRY-20261218-1908",
+      "result": "4 PASS / 3 FAIL",
+      "scope": "118 canonical rows; zero unmatched nonblank protocol and OEM candidate references; zero OEM rows missing rights-status text. Zero release gate rows contain evidence, reviewer or signoff identifiers individually. Rights text is not verified permission. No diagnostic or physical tests ran.",
+      "source": "Authenticated read-only database aggregate audit",
+      "observed_query_duration_ms": 984
     }
   ],
   "blockers": [
     "Authenticated evidence-to-protocol associations are not accepted yet.",
     "Security warning on privileged function requires controlled remediation.",
     "OEM applicability, physical tests, licensing, and independent release approval remain incomplete.",
-    "No release gate record has all three evidence, reviewer and signoff identifiers populated."
+    "No release gate record has all three evidence, reviewer and signoff identifiers populated.",
+    "Evidence, reviewer and signoff identifiers are each absent across release gates; source artifact authentication remains pending."
   ],
   "next_steps": [
     "Recover authenticated source artifacts and authorized reviewer records; verify document hashes, rights and exact equipment applicability.",
