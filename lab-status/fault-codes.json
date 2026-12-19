@@ -3,12 +3,12 @@
   "report_date": "2026-12-18",
   "report_timezone": "America/Denver",
   "publication": "sanitized public engineering summary",
-  "auto_publish_verified": false,
+  "auto_publish_verified": true,
   "refresh_policy": "Client checks public GitHub status feed on refresh; scheduled publisher requires its first verified receipt.",
   "slug": "fault-codes",
   "title": "Universal Fault Code Registry",
   "tag": "HOUSE-OBD / QUALITY",
-  "state": "Live database verified; acceptance and release still blocked",
+  "state": "Existing registry recovered; structural checks passed; validation pending",
   "detail": "The live OBD registry was inspected directly through its connected Supabase project. Code counts are real database rows, not proof of diagnostic accuracy, code certification, or field validation.",
   "schedule": "Every hour at :10 MT",
   "metrics": [
@@ -48,7 +48,7 @@
     {
       "id": "SECURITY-ADVISOR",
       "result": "WARN",
-      "scope": "Privileged function public.rls_auto_enable() callable by anon/authenticated; RLS on six registry tables has no policies",
+      "scope": "Historical security warning requires controlled remediation; not retested.",
       "source": "Supabase project security advisor"
     },
     {
@@ -56,6 +56,13 @@
       "result": "3 INFO",
       "scope": "Three foreign keys without covering indexes",
       "source": "Supabase performance advisor"
+    },
+    {
+      "id": "REGISTRY-20261218-1713",
+      "result": "5/5 PASS",
+      "scope": "118 distinct canonical codes; no missing validation or gate rows; no orphan protocol or OEM source references. Structural checks only; no diagnostic tests ran.",
+      "source": "Authenticated read-only database aggregate audit",
+      "observed_query_duration_ms": 992
     }
   ],
   "blockers": [
@@ -64,14 +71,10 @@
     "OEM applicability, physical tests, licensing, and independent release approval remain incomplete."
   ],
   "next_steps": [
+    "Verify source identity, document revision, equipment applicability and licensing before accepting evidence associations.",
     "Review and fix public execution permission of privileged function in an authorized migration.",
     "Close evidence-to-protocol provenance and equipment applicability gaps.",
     "Complete bench and independent reviewer gates before commercial validation claims."
   ],
-  "source_links": [
-    {
-      "label": "Private Supabase project (sign-in)",
-      "url": "https://supabase.com/dashboard/project/pzddjmkrjwiwrdkbeyig"
-    }
-  ]
+  "source_links": []
 }
