@@ -8,8 +8,8 @@
   "slug": "feelings",
   "title": "Brain • Feelings Research",
   "tag": "AFFECT / REASONING",
-  "state": "Synthetic tone-state policy checked; subjective feelings not demonstrated",
-  "detail": "A local deterministic policy simulation compared explicit tone preference retention against a no-state baseline. No live model or human listening evaluation was performed.",
+  "state": "Scoped tone preference simulation checked",
+  "detail": "Synthetic policy comparison: explicit global preferences survive topic shifts; topic-local and unknown preferences do not. No live model or human evaluation.",
   "schedule": "Every hour at :00 MT",
   "metrics": [
     [
@@ -36,6 +36,11 @@
       "Tone-state simulation",
       "240/240",
       "no-state 180/240"
+    ],
+    [
+      "Scoped preference simulation",
+      "240/240",
+      "blanket reset 210/240; no-state 180/240"
     ]
   ],
   "tests": [
@@ -57,18 +62,27 @@
       "scope": "Synthetic explicit preference, pause, correction, reset and topic shift; 60 cases per condition; Python 3.13.5 seed 20261218",
       "source": "Local deterministic policy simulation; measured loop duration 0.000471 seconds; expected labels encode policy, not independent human ratings",
       "date": "2026-12-18"
+    },
+    {
+      "id": "BA-STATE-20261218-12",
+      "date": "2026-12-18",
+      "result": "240 passed, 0 failed; blanket reset 210 passed, 30 failed; no-state 180 passed, 60 failed",
+      "scope": "Eight authored synthetic conditions repeated 30 times and shuffled with seed 20261218; Python 3.13.5",
+      "source": "Local Python loop 0.000185567 seconds. Conditions scope/event/expected: global/shift/warm, topic/shift/neutral, unknown/shift/neutral, global/reset/neutral, topic/pause/warm, global/correction/direct, unknown/pause/neutral, global/ambiguous/neutral. No-state returns neutral except correction; blanket reset retains only on pause; scoped additionally retains global on shift. Labels are authored policy requirements, not independent ratings."
     }
   ],
   "blockers": [
     "Blind human listening evaluation has not been conducted.",
     "Word alignment and sample repeatability need repair.",
-    "Music-to-affect experiments require controlled, rights-safe source material."
+    "Music-to-affect experiments require controlled, rights-safe source material.",
+    "Scoped preference test uses repeated authored cases, not independent human ratings or runtime behavior."
   ],
   "next_steps": [
     "Fix deterministic audio controls before interpreting styles.",
     "Run blind listening trials with informed participants when available.",
     "Measure acoustic separation versus actual listener ratings.",
-    "Test policy against independently authored ambiguous scenarios and actual authorized runtime; handoff: preserve explicit tone on pause, clear on reset or topic shift."
+    "Test policy against independently authored ambiguous scenarios and actual authorized runtime; handoff: preserve explicit tone on pause, clear on reset or topic shift.",
+    "Handoff: distinguish explicit global and topic-local tone preferences; abstain on ambiguous scope; test independently authored scenarios and authorized runtime."
   ],
   "source_links": [
     {
