@@ -8,7 +8,7 @@
   "slug": "fault-codes",
   "title": "Universal Fault Code Registry",
   "tag": "HOUSE-OBD / QUALITY",
-  "state": "Candidate references consistent; evidence and reviewer identifiers absent",
+  "state": "Source metadata checks passed; approval and artifact authentication pending",
   "detail": "The live OBD registry was inspected directly through its connected Supabase project. Code counts are real database rows, not proof of diagnostic accuracy, code certification, or field validation.",
   "schedule": "Every hour at :10 MT",
   "metrics": [
@@ -77,6 +77,13 @@
       "scope": "118 canonical rows; zero unmatched nonblank protocol and OEM candidate references; zero OEM rows missing rights-status text. Zero release gate rows contain evidence, reviewer or signoff identifiers individually. Rights text is not verified permission. No diagnostic or physical tests ran.",
       "source": "Authenticated read-only database aggregate audit",
       "observed_query_duration_ms": 984
+    },
+    {
+      "id": "REGISTRY-20261218-2013",
+      "result": "4 PASS / 1 FAIL",
+      "scope": "23 source records: zero missing evidence scopes, zero non-HTTPS URLs, zero duplicate source IDs; zero positive test counts without evidence identifiers. No populated approver identifiers. Metadata checks only; no diagnostic or physical tests ran.",
+      "source": "Authenticated read-only database aggregate audit",
+      "observed_query_duration_ms": 1023
     }
   ],
   "blockers": [
