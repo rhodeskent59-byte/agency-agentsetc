@@ -8,8 +8,8 @@
   "slug": "feelings",
   "title": "Brain • Feelings Research",
   "tag": "AFFECT / REASONING",
-  "state": "Energy-arousal proxy failed exploratory baseline",
-  "detail": "Published aggregate human ratings tested locally; no live model or listener evaluation.",
+  "state": "Conflicting tone corrections: synthetic abstention check",
+  "detail": "Local authored policy cases only; no human or live model evaluation.",
   "schedule": "Every hour at :00 MT",
   "metrics": [
     [
@@ -46,6 +46,11 @@
       "Energy-arousal proxy MAE",
       "4.111",
       "mean baseline 2.103; exploratory category holdouts"
+    ],
+    [
+      "Conflict and scope simulation",
+      "12/12",
+      "reconstructed policy 10/12; no-state 9/12"
     ]
   ],
   "tests": [
@@ -81,6 +86,13 @@
       "result": "0/1 improvement criterion passed; 1 failed; three category holdouts completed",
       "scope": "Exploratory leave-one-category-out linear regression on published energy-arousal and valence means; clip predictions to 1–9; compare training mean. Python 3.13.5, shuffle seed 20261218.",
       "source": "Fuentes-Sanchez et al. 2021 Table 1, DOI 10.1111/psyp.13884. Input pairs (energy,valence): (6.71,2.86),(3.17,5.02),(6.87,7.01). MAE 4.110524 vs 2.103333 baseline; measured calculation duration 0.000341438 s. Aggregate human ratings, not acoustic measurements or independent recording holdouts."
+    },
+    {
+      "id": "BA-STATE-20261218-14",
+      "date": "2026-12-18",
+      "result": "12/12 passed; 0 failed; reconstructed 10/12; no-state 9/12",
+      "scope": "12 distinct authored structured cases; shuffled LCG seed 20261218; JavaScript; reset, explicit correction, conflicting correction, unknown scope and topic shift",
+      "source": "Local deterministic policy simulation; measured loop 0 ms (millisecond clock). Rows: [{\"expected\":\"direct\",\"old\":\"direct\",\"revised\":\"direct\",\"baseline\":\"direct\",\"condition\":\"warm/global/pause/direct\"},{\"expected\":\"neutral\",\"old\":\"warm\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"warm/global/pause/conflict\"},{\"expected\":\"neutral\",\"old\":\"neutral\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"warm/topic/pause/ambiguous\"},{\"expected\":\"direct\",\"old\":\"direct\",\"revised\":\"direct\",\"baseline\":\"neutral\",\"condition\":\"direct/global/pause/none\"},{\"expected\":\"direct\",\"old\":\"direct\",\"revised\":\"direct\",\"baseline\":\"direct\",\"condition\":\"warm/global/shift/direct\"},{\"expected\":\"warm\",\"old\":\"warm\",\"revised\":\"warm\",\"baseline\":\"warm\",\"condition\":\"neutral/global/pause/warm\"},{\"expected\":\"warm\",\"old\":\"warm\",\"revised\":\"warm\",\"baseline\":\"neutral\",\"condition\":\"warm/global/shift/none\"},{\"expected\":\"direct\",\"old\":\"direct\",\"revised\":\"direct\",\"baseline\":\"neutral\",\"condition\":\"direct/topic/pause/none\"},{\"expected\":\"neutral\",\"old\":\"warm\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"warm/unknown/pause/none\"},{\"expected\":\"neutral\",\"old\":\"neutral\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"direct/topic/shift/conflict\"},{\"expected\":\"neutral\",\"old\":\"neutral\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"warm/topic/shift/none\"},{\"expected\":\"neutral\",\"old\":\"neutral\",\"revised\":\"neutral\",\"baseline\":\"neutral\",\"condition\":\"warm/global/reset/none\"}]. Expected labels authored, not independent. Revised policy abstains on conflict, ambiguity or unknown scope, resets first, otherwise honors explicit correction and scoped retention."
     }
   ],
   "blockers": [
@@ -88,7 +100,8 @@
     "Word alignment and sample repeatability need repair.",
     "Music-to-affect experiments require controlled, rights-safe source material.",
     "Scoped preference test uses repeated authored cases, not independent human ratings or runtime behavior.",
-    "Three aggregate categories cannot establish generalization or recording-level uncertainty; acoustic feature validation pending."
+    "Three aggregate categories cannot establish generalization or recording-level uncertainty; acoustic feature validation pending.",
+    "No independent labels or live runtime tests for conflict policy; DEAM feature rights and recording identity checks pending."
   ],
   "next_steps": [
     "Fix deterministic audio controls before interpreting styles.",
@@ -96,7 +109,8 @@
     "Measure acoustic separation versus actual listener ratings.",
     "Test policy against independently authored ambiguous scenarios and actual authorized runtime; handoff: preserve explicit tone on pause, clear on reset or topic shift.",
     "Handoff: distinguish explicit global and topic-local tone preferences; abstain on ambiguous scope; test independently authored scenarios and authorized runtime.",
-    "Handoff: do not derive positive tone from activation alone; use explicit preference or neutral. Obtain permitted recording-group feature data."
+    "Handoff: do not derive positive tone from activation alone; use explicit preference or neutral. Obtain permitted recording-group feature data.",
+    "Handoff BA-STATE-20261218-14: conflicting corrections or unknown scope should abstain; test independently authored natural-language cases. Pause duration not measured; reset simulated only."
   ],
   "source_links": [
     {
@@ -110,6 +124,14 @@
     {
       "label": "Fuentes-Sanchez et al. 2021",
       "url": "https://doi.org/10.1111/psyp.13884"
+    },
+    {
+      "label": "DEAM primary benchmark",
+      "url": "https://doi.org/10.1371/journal.pone.0173392"
+    },
+    {
+      "label": "DEAM manual",
+      "url": "https://cvml.unige.ch/databases/DEAM/manual.pdf"
     }
   ]
 }
