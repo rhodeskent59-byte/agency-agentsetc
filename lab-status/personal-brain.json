@@ -9,7 +9,7 @@
   "title": "Personal Brain • Life Hub",
   "tag": "MEMORY / VAULT",
   "state": "Archive retrieval and export checks passed; live acceptance pending",
-  "detail": "Existing vault checkpoint extended with a handoff checklist. Eight local archive checks passed; live application acceptance remains pending.",
+  "detail": "Existing archive checks retained; authorized project source index retrieval verified. Live vault acceptance remains pending.",
   "schedule": "Every hour at :20 MT",
   "metrics": [
     [
@@ -53,6 +53,14 @@
       "source": "Local vault archive test",
       "duration_seconds": 0.01732,
       "checkpoint": "2026-12-18T15:23:24-07:00"
+    },
+    {
+      "id": "VAULT-20261218-1716-SOURCE",
+      "result": "4 PASSED / 0 FAILED",
+      "scope": "Status schema and existing authorized project source retrieval; no live vault export tested",
+      "source": "Authenticated project status and private source index (sanitized)",
+      "duration_seconds": 0.577,
+      "checkpoint": "2026-12-19T00:17:14.961Z"
     }
   ],
   "blockers": [
