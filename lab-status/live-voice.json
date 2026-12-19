@@ -9,7 +9,7 @@
   "title": "Brain • Live Voice Agent",
   "tag": "VOICE / CONTINUITY",
   "state": "Prototype tested; end-to-end live voice not yet verified",
-  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback.",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks.",
   "schedule": "Every hour at :05 MT",
   "metrics": [
     [
@@ -46,6 +46,11 @@
       "VT-041 guarded receipts",
       "18/18",
       "offline synthesis; simulated receipts"
+    ],
+    [
+      "VT-042 alignment policy",
+      "18/18",
+      "offline synthesis; five unsupported inputs rejected"
     ]
   ],
   "tests": [
@@ -87,6 +92,13 @@
       "scope": "Three offline synthesized phrases; lexical span checks, ambiguous event rejection, submitted-frame bounds and stale revision rejection; no physical playback",
       "source": "Local VT-041 test.py and results.json; https://github.com/espeak-ng/espeak-ng/blob/master/src/include/espeak-ng/speak_lib.h",
       "active_seconds": 2.279670465
+    },
+    {
+      "id": "VT042-20261218",
+      "result": "18/18 PASS; 0 failed",
+      "scope": "14 offline synthesis runs; simulated receipts; five unsupported or ambiguous lexical forms rejected; no physical playback",
+      "source": "Local VT-042 test.py and results.json; https://sources.debian.org/src/espeak/1.48.15%2Bdfsg-2/src/speak_lib.h",
+      "active_seconds": 11.9471367
     }
   ],
   "blockers": [
@@ -101,7 +113,8 @@
     "Log real playback latency and an end-to-end reconnect session.",
     "Port isolated-process and word-start parsing probe into original VT-039 harness once recovered.",
     "Integrate boundary receipt adapter with original harness and device-confirmed playback; validate ambiguous word boundaries.",
-    "Validate non-ASCII and normalized number spans, then integrate trusted device receipts."
+    "Validate non-ASCII and normalized number spans, then integrate trusted device receipts.",
+    "Resolve ambiguous character offsets and number expansion without guessing; validate device receipts."
   ],
   "source_links": [
     {
