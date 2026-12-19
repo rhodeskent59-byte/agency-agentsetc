@@ -46,6 +46,11 @@
       "Completion receipt harness",
       "4 new tests passed",
       "5 prior tests rerun; 0 failed"
+    ],
+    [
+      "Worker-bound completion harness",
+      "13 passed",
+      "4 new; 9 prior; 0 failed"
     ]
   ],
   "tests": [
@@ -78,6 +83,12 @@
       "result": "9 PASSED",
       "scope": "Isolated SQLite completion and approval regression tests; not application integration",
       "source": "Local Python unittest"
+    },
+    {
+      "id": "HQ-1218-2010",
+      "result": "13 PASSED",
+      "scope": "Isolated worker-bound completion regression; fixture identities, not authentication or application integration",
+      "source": "Local Python unittest"
     }
   ],
   "blockers": [
@@ -87,6 +98,7 @@
     "Approval gate and atomic job claim integration require review; full suite not rerun."
   ],
   "next_steps": [
+    "Bind worker identity at atomic claim from trusted authentication context; test integration and reject stale claims.",
     "Bind completion to authenticated worker claim and integrate after review.",
     "Bind authenticated approval to immutable job payload and integrate transactional claim receipt after review.",
     "Integrate and review conditional job claim and owner approval gate.",
@@ -127,6 +139,16 @@
       "run_duration_seconds": null,
       "evidence_source": "Local Python unittest; total run duration not measured",
       "remaining_blockers": "Authenticated approval, worker identity binding, authoritative queue, full suite and runtime unverified"
+    },
+    {
+      "run_id": "HQ-1218-2010",
+      "date": "2026-12-18",
+      "tests_passed": 13,
+      "tests_failed": 0,
+      "observed_test_duration_seconds": 0.295,
+      "run_duration_seconds": null,
+      "evidence_source": "Local Python unittest and authenticated repository metadata",
+      "remaining_blockers": "Authoritative register and queue, authenticated identity at claim, full suite and runtime unverified"
     }
   ]
 }
