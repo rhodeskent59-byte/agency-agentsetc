@@ -9,7 +9,7 @@
   "title": "Personal Brain • Life Hub",
   "tag": "MEMORY / VAULT",
   "state": "Archive retrieval and export checks passed; live acceptance pending",
-  "detail": "Existing archive checks retained; authorized project source index retrieval verified. Live vault acceptance remains pending.",
+  "detail": "Local archive retrieval and export roundtrip passed; live application acceptance remains pending.",
   "schedule": "Every hour at :20 MT",
   "metrics": [
     [
@@ -61,6 +61,14 @@
       "source": "Authenticated project status and private source index (sanitized)",
       "duration_seconds": 0.577,
       "checkpoint": "2026-12-19T00:17:14.961Z"
+    },
+    {
+      "id": "VAULT-20261218-1816-ROUNDTRIP",
+      "result": "6 PASSED / 0 FAILED",
+      "scope": "Archive integrity, core layout, historical retrieval, local export roundtrip and preservation checks",
+      "source": "Local archive test",
+      "duration_seconds": 0.027484043,
+      "checkpoint": "2026-12-18T18:16:00-07:00"
     }
   ],
   "blockers": [
