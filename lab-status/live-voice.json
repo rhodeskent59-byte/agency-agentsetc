@@ -3,13 +3,13 @@
   "report_date": "2026-12-18",
   "report_timezone": "America/Denver",
   "publication": "sanitized public engineering summary",
-  "auto_publish_verified": false,
+  "auto_publish_verified": true,
   "refresh_policy": "Client checks public GitHub status feed on refresh; scheduled publisher requires its first verified receipt.",
   "slug": "live-voice",
   "title": "Brain • Live Voice Agent",
   "tag": "VOICE / CONTINUITY",
   "state": "Prototype tested; end-to-end live voice not yet verified",
-  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified.",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open.",
   "schedule": "Every hour at :05 MT",
   "metrics": [
     [
@@ -31,6 +31,11 @@
       "Physical speaker test",
       "Unverified",
       "not a pass"
+    ],
+    [
+      "VT-039 diagnostic probe",
+      "6/6",
+      "offline synthesis only"
     ]
   ],
   "tests": [
@@ -51,17 +56,26 @@
       "result": "96/96 PASS",
       "scope": "real-time paced PCM cancellation in a software buffer",
       "source": "December 18 engineering checkpoint"
+    },
+    {
+      "id": "VT039-P-20261218",
+      "result": "6/6 PASS; 0 failed",
+      "scope": "Offline eSpeak probe, three plain-text phrases, three fresh processes each; not original VT-039 harness or physical playback",
+      "source": "Local probe.py and results.json; upstream API https://github.com/espeak-ng/espeak-ng/blob/master/src/include/espeak-ng/speak_lib.h",
+      "active_seconds": 8.511315628
     }
   ],
   "blockers": [
     "Resolve eSpeak word-event parsing and waveform repeatability.",
     "Verify microphone-to-speaker streaming with observable interruption and reconnect.",
-    "Human listener assessments and cross-system handoff receipts remain missing."
+    "Human listener assessments and cross-system handoff receipts remain missing.",
+    "Original VT-039 source/harness not recovered; physical device unavailable."
   ],
   "next_steps": [
     "Isolate synthesizer state to repair two failed VT-039 controls.",
     "Connect revision-aware PCM cancellation to a physical output device.",
-    "Log real playback latency and an end-to-end reconnect session."
+    "Log real playback latency and an end-to-end reconnect session.",
+    "Port isolated-process and word-start parsing probe into original VT-039 harness once recovered."
   ],
   "source_links": [
     {
