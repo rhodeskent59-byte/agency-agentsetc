@@ -251,6 +251,13 @@
       "source": "Local Python unittest completed 2026-12-20T19:07:49Z",
       "active_seconds": 5.469,
       "sha256": "ea5f24d55d4ea4a7c4ba5067211645af866c7d2be06b2242585bc640676663a4"
+    },
+    {
+      "id": "VT058-20261220",
+      "result": "76/76 PASS; 5 new, 71 inherited",
+      "scope": "Legacy pause/resume receipt alias reproduced; isolated single-owner generation fence rejects late and duplicate receipts, correction and reconnect cases. No physical audio or desktop integration.",
+      "source": "Local unittest completed 2026-12-20T20:15:29Z",
+      "active_seconds": 6.666
     }
   ],
   "blockers": [
