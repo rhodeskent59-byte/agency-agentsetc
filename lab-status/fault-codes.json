@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "report_date": "2026-12-18",
+  "report_date": "2026-12-20",
   "report_timezone": "America/Denver",
   "publication": "sanitized public engineering summary",
   "auto_publish_verified": true,
@@ -8,7 +8,7 @@
   "slug": "fault-codes",
   "title": "Universal Fault Code Registry",
   "tag": "HOUSE-OBD / QUALITY",
-  "state": "Source metadata checks passed; approval and artifact authentication pending",
+  "state": "118 canonical database records verified historically; I1017 isolated evidence-chain synthetic tests passed. Real-world validation and evidence provenance remain open.",
   "detail": "The live OBD registry was inspected directly through its connected Supabase project. Code counts are real database rows, not proof of diagnostic accuracy, code certification, or field validation.",
   "schedule": "Every hour at :10 MT",
   "metrics": [
@@ -36,6 +36,11 @@
       "OEM mappings",
       "2",
       "live SQL count"
+    ],
+    [
+      "I1017 synthetic chain scenarios",
+      "21/21",
+      "local isolated fixture; no real device test"
     ]
   ],
   "tests": [
@@ -84,6 +89,13 @@
       "scope": "23 source records: zero missing evidence scopes, zero non-HTTPS URLs, zero duplicate source IDs; zero positive test counts without evidence identifiers. No populated approver identifiers. Metadata checks only; no diagnostic or physical tests ran.",
       "source": "Authenticated read-only database aggregate audit",
       "observed_query_duration_ms": 1023
+    },
+    {
+      "id": "REG-20261220-10",
+      "result": "21/21 PASS + 2/2 parsing guards; 14/14 prior auth scenarios rerun",
+      "scope": "I1017 local hash-chain lab: 13 integrity candidates, 6 UNKNOWN abstentions, 2 verified fixtures. First run had 2 incorrect expected labels, corrected and rerun. No actual physical or production diagnostic test.",
+      "source": "Local isolated CPython 3.13.5 on synthetic records; retained offline audit package",
+      "observed_test_process_seconds": 2.3
     }
   ],
   "blockers": [
@@ -91,14 +103,20 @@
     "Security warning on privileged function requires controlled remediation.",
     "OEM applicability, physical tests, licensing, and independent release approval remain incomplete.",
     "No release gate record has all three evidence, reviewer and signoff identifiers populated.",
-    "Evidence, reviewer and signoff identifiers are each absent across release gates; source artifact authentication remains pending."
+    "Evidence, reviewer and signoff identifiers are each absent across release gates; source artifact authentication remains pending.",
+    "I1017 lab needs independently protected anchor/count, durable replay state and production source-key management before reliance; synthetic evidence only."
   ],
   "next_steps": [
     "Recover authenticated source artifacts and authorized reviewer records; verify document hashes, rights and exact equipment applicability.",
     "Verify source identity, document revision, equipment applicability and licensing before accepting evidence associations.",
     "Review and fix public execution permission of privileged function in an authorized migration.",
     "Close evidence-to-protocol provenance and equipment applicability gaps.",
-    "Complete bench and independent reviewer gates before commercial validation claims."
+    "Complete bench and independent reviewer gates before commercial validation claims.",
+    "Test durable trusted anchor and nonce persistence with synthetic SQLite restart/crash scenarios in a separate isolated experiment."
   ],
-  "source_links": []
+  "source_links": [
+    "https://www.rfc-editor.org/rfc/rfc8785.html",
+    "https://docs.python.org/3/library/hmac.html",
+    "https://csrc.nist.gov/pubs/sp/800/92/final"
+  ]
 }
