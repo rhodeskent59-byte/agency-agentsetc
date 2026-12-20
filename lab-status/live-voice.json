@@ -243,6 +243,14 @@
       "scope": "Legacy voice bridge epoch race reproduced; atomic replacement tested in 20 four-worker trials, 60 stale writes rejected, 20 current writes accepted; persisted next-word resume passed. Desktop adapter unchanged; no live audio.",
       "source": "Local Python unittest completed 2026-12-20T18:13:17Z",
       "active_seconds": 9.28
+    },
+    {
+      "id": "VT057-20261220",
+      "result": "71/71 PASS; 2 new, 69 inherited",
+      "scope": "Desktop adapter now imports and constructs atomic voice bridge; simulated reconnect rejects old receipt and resumes next word. No microphone or speaker test.",
+      "source": "Local Python unittest completed 2026-12-20T19:07:49Z",
+      "active_seconds": 5.469,
+      "sha256": "ea5f24d55d4ea4a7c4ba5067211645af866c7d2be06b2242585bc640676663a4"
     }
   ],
   "blockers": [
