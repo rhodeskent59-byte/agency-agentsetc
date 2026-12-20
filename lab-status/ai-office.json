@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "report_date": "2026-12-18",
+  "report_date": "2026-12-19",
   "report_timezone": "America/Denver",
   "publication": "sanitized public engineering summary",
   "auto_publish_verified": true,
@@ -9,7 +9,7 @@
   "title": "ETC HQ • AI Employees",
   "tag": "OFFICE / WORKFORCE",
   "state": "Existing code repositories; 24/7 employee runtime not independently verified",
-  "detail": "The existing private omnihq repository is accessible, and prior engineer-sandbox checks passed. The 130-employee goal describes a planned workforce, not 130 confirmed autonomous workers.",
+  "detail": "Existing local HQ source and offline employee runtime inspected. Isolated guarded job adapter tested; not integrated or deployed.",
   "schedule": "Every hour at :15 MT",
   "metrics": [
     [
@@ -51,6 +51,11 @@
       "Worker-bound completion harness",
       "13 passed",
       "4 new; 9 prior; 0 failed"
+    ],
+    [
+      "Guarded gateway v0.6 isolated suite",
+      "48 passed / 0 failed",
+      "21 new + 27 prior isolated regression checks; 3.75s wall time"
     ]
   ],
   "tests": [
@@ -89,22 +94,26 @@
       "result": "13 PASSED",
       "scope": "Isolated worker-bound completion regression; fixture identities, not authentication or application integration",
       "source": "Local Python unittest"
+    },
+    {
+      "id": "ETC-HQ-20261219-2310",
+      "result": "48 PASSED / 0 FAILED",
+      "scope": "Sandbox-only SQLite guarded job-flow tests; no authenticated user, physical device, live AI worker, or original HQ runtime execution",
+      "source": "Locally executed Python unittest, 3.75s wall"
     }
   ],
   "blockers": [
-    "Confirm current task queue and end-to-end approved execution receipts.",
-    "Voice for each agent and full 130-seat runtime remain unverified.",
-    "Secure scheduling, monitoring and agent permission boundaries are not accepted.",
-    "Approval gate and atomic job claim integration require review; full suite not rerun."
+    "Existing office console and command-line executor still allow direct local deterministic runs; guarded adapter not yet integrated.",
+    "Trusted owner and worker authentication and reviewed task-handler permissions are required for consequential dispatch.",
+    "Original repository 27-test suite, B01–B20 register and authoritative ten-engineer queue are not yet reproduced/recovered.",
+    "Live model, voice routing and 24/7 workforce deployment remain unverified."
   ],
   "next_steps": [
-    "Bind worker identity at atomic claim from trusted authentication context; test integration and reject stale claims.",
-    "Bind completion to authenticated worker claim and integrate after review.",
-    "Bind authenticated approval to immutable job payload and integrate transactional claim receipt after review.",
-    "Integrate and review conditional job claim and owner approval gate.",
-    "Reproduce Engineer 01 controls against the current code.",
-    "Connect submit → approve → run → receipt on an authorized workflow.",
-    "Measure tasks actually completed rather than seats configured."
+    "Reproduce original employee_runtime test suite from a private isolated source checkout.",
+    "Integrate fail-closed authorization at every consequential entry point, including legacy CLI/web paths, then test denial.",
+    "Bind authenticated owner approval and worker identity; restrict tool execution.",
+    "Investigate stranded-running jobs without automatic replay; verify receipts and integrity.",
+    "Integrate verified task status into the existing three-panel interface."
   ],
   "source_links": [
     "https://www.sqlite.org/lang_transaction.html"
@@ -149,6 +158,17 @@
       "run_duration_seconds": null,
       "evidence_source": "Local Python unittest and authenticated repository metadata",
       "remaining_blockers": "Authoritative register and queue, authenticated identity at claim, full suite and runtime unverified"
+    },
+    {
+      "run_id": "ETC-HQ-20261219-2310",
+      "date": "2026-12-19",
+      "tests_passed": 48,
+      "tests_failed": 0,
+      "observed_test_duration_seconds": 2.329,
+      "run_duration_seconds": null,
+      "observed_wall_test_seconds": 3.75,
+      "evidence_source": "Local isolated Python unittest and authenticated read-only source inspection; no private files published",
+      "remaining_blockers": "Original runtime integration, real authentication, workforce queue recovery, full source-suite baseline and voice unverified"
     }
   ]
 }
