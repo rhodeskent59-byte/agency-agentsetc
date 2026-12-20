@@ -9,7 +9,7 @@
   "title": "Brain • Live Voice Agent",
   "tag": "VOICE / CONTINUITY",
   "state": "Prototype tested; end-to-end live voice not yet verified",
-  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only. VT-045 reproduced 20 baseline checks and passed two abrupt child-process exit recovery checks; no physical audio or power-loss test. VT-046 passed two concurrent-writer tests across 60 fresh database races and reproduced 22 baseline tests; correction priority is not guaranteed. VT-047 tested revision-scoped atomic correction: 26/26 total tests passed, including 60 new races and both forced event orders; duplicate correction rejected. No live audio.",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only. VT-045 reproduced 20 baseline checks and passed two abrupt child-process exit recovery checks; no physical audio or power-loss test. VT-046 passed two concurrent-writer tests across 60 fresh database races and reproduced 22 baseline tests; correction priority is not guaranteed. VT-047 tested revision-scoped atomic correction: 26/26 total tests passed, including 60 new races and both forced event orders; duplicate correction rejected. No live audio. VT-050 reproduced and guarded integer overflow; 37/37 tests passed.",
   "schedule": "Every hour at :05 MT",
   "metrics": [
     [
@@ -76,6 +76,11 @@
       "VT-047 correction priority",
       "2/2",
       "60 new races; 24 baseline tests passed"
+    ],
+    [
+      "VT-050 integer bounds",
+      "2/2",
+      "35 inherited tests passed"
     ]
   ],
   "tests": [
@@ -173,6 +178,14 @@
       "source": "Local Python 3.13.5 unittest 2026-12-20T07:12:41Z",
       "active_seconds": 2.561,
       "sha256": "bca355cd65fdf0b82340136ea4a5e6c1a5ca70e59ac42d0f24122c8fdb868087"
+    },
+    {
+      "id": "VT050-20261220",
+      "result": "2/2 new PASS; 35/35 inherited PASS",
+      "scope": "Reproduced inherited SQLite integer overflow; bounded revision and epoch inputs; 12 invalid field combinations rejected, valid follow-up accepted. Synthetic only.",
+      "source": "Local unittest 2026-12-20T08:08:16Z",
+      "active_seconds": 2.316,
+      "sha256": "bdc126343280ade4d0a588352b533e8ba98556561d81ce0c931fb5d78de4e5be"
     }
   ],
   "blockers": [
