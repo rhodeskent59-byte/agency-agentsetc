@@ -158,6 +158,13 @@
       "scope": "Revision-scoped atomic correction against playback races; both forced orders and duplicate rejection; isolated SQLite only",
       "source": "Local unittest 2026-12-20T05:07:18Z",
       "active_seconds": 2.444
+    },
+    {
+      "id": "VT048-20261219",
+      "result": "8/8 new PASS; 26/26 baseline PASS",
+      "scope": "Isolated HMAC correction authentication, revision and epoch checks, replay rejection across database reopen; synthetic key; no physical audio or production security validation",
+      "source": "Local unittest 2026-12-20T06:10:07Z",
+      "active_seconds": 2.606
     }
   ],
   "blockers": [
