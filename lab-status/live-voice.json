@@ -9,7 +9,7 @@
   "title": "Brain • Live Voice Agent",
   "tag": "VOICE / CONTINUITY",
   "state": "Prototype tested; end-to-end live voice not yet verified",
-  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only. VT-045 reproduced 20 baseline checks and passed two abrupt child-process exit recovery checks; no physical audio or power-loss test. VT-046 passed two concurrent-writer tests across 60 fresh database races and reproduced 22 baseline tests; correction priority is not guaranteed. VT-047 tested revision-scoped atomic correction: 26/26 total tests passed, including 60 new races and both forced event orders; duplicate correction rejected. No live audio. VT-050 reproduced and guarded integer overflow; 37/37 tests passed. VT-051 extended the isolated SQLite prototype with guarded session-open epoch rotation: 6 new tests and 37 inherited tests passed; 31 concurrent trials, including exhaustion; no live audio.",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only. VT-045 reproduced 20 baseline checks and passed two abrupt child-process exit recovery checks; no physical audio or power-loss test. VT-046 passed two concurrent-writer tests across 60 fresh database races and reproduced 22 baseline tests; correction priority is not guaranteed. VT-047 tested revision-scoped atomic correction: 26/26 total tests passed, including 60 new races and both forced event orders; duplicate correction rejected. No live audio. VT-050 reproduced and guarded integer overflow; 37/37 tests passed. VT-051 extended the isolated SQLite prototype with guarded session-open epoch rotation: 6 new tests and 37 inherited tests passed; 31 concurrent trials, including exhaustion; no live audio. VT-052 isolated session key adapter passed 47/47 tests; no live audio.",
   "schedule": "Every hour at :05 MT",
   "metrics": [
     [
@@ -86,6 +86,11 @@
       "VT-051 guarded reconnect",
       "6/6",
       "37 inherited tests passed; 31 concurrent trials"
+    ],
+    [
+      "VT-052 session keys",
+      "4/4",
+      "43 inherited tests passed"
     ]
   ],
   "tests": [
@@ -198,6 +203,13 @@
       "scope": "Atomic guarded SQLite epoch rotation through explicit session-open API; stale correction rejection; six malformed persistent epochs; 30 two-writer rotations and one exhaustion race; legacy overflow reproduced. No live audio or production integration.",
       "source": "Local Python unittest, completed 2026-12-20T08:26:05Z",
       "active_seconds": 2.392
+    },
+    {
+      "id": "VT052-20261220",
+      "result": "4/4 new PASS; 43/43 inherited PASS",
+      "scope": "Isolated session-bound random 32-byte keys; cross-database rejection, reconnect old-key rejection, valid correction and replay rejection. No live audio.",
+      "source": "Local unittest completed 2026-12-20T13:06:46Z",
+      "active_seconds": 3.021
     }
   ],
   "blockers": [
