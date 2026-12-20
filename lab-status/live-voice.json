@@ -9,7 +9,7 @@
   "title": "Brain • Live Voice Agent",
   "tag": "VOICE / CONTINUITY",
   "state": "Prototype tested; end-to-end live voice not yet verified",
-  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only. VT-045 reproduced 20 baseline checks and passed two abrupt child-process exit recovery checks; no physical audio or power-loss test. VT-046 passed two concurrent-writer tests across 60 fresh database races and reproduced 22 baseline tests; correction priority is not guaranteed.",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only. VT-045 reproduced 20 baseline checks and passed two abrupt child-process exit recovery checks; no physical audio or power-loss test. VT-046 passed two concurrent-writer tests across 60 fresh database races and reproduced 22 baseline tests; correction priority is not guaranteed. VT-047 tested revision-scoped atomic correction: 26/26 total tests passed, including 60 new races and both forced event orders; duplicate correction rejected. No live audio.",
   "schedule": "Every hour at :05 MT",
   "metrics": [
     [
@@ -71,6 +71,11 @@
       "VT-046 concurrent writers",
       "2/2",
       "60 races; 22 baseline checks passed"
+    ],
+    [
+      "VT-047 correction priority",
+      "2/2",
+      "60 new races; 24 baseline tests passed"
     ]
   ],
   "tests": [
@@ -146,6 +151,13 @@
       "scope": "30 playback-vs-playback and 30 correction-vs-playback races; one compare-and-swap winner per race; correction priority not guaranteed; no physical audio",
       "source": "Local Python 3.13.5 unittest, 2026-12-20T04:13:48Z",
       "active_seconds": 1.783
+    },
+    {
+      "id": "VT047-20261219",
+      "result": "2/2 new PASS; 24/24 baseline PASS",
+      "scope": "Revision-scoped atomic correction against playback races; both forced orders and duplicate rejection; isolated SQLite only",
+      "source": "Local unittest 2026-12-20T05:07:18Z",
+      "active_seconds": 2.444
     }
   ],
   "blockers": [
@@ -165,7 +177,8 @@
     "Integrate epoch-aware receipts with actual playback adapter; verify persistence and concurrent events.",
     "Test process-kill recovery, true concurrent writers, validated transitions and authenticated device receipts.",
     "Test concurrent writers and automatic epoch rotation on restart.",
-    "Test correction-priority retry and automatic epoch rotation; integrate trusted playback receipts."
+    "Test correction-priority retry and automatic epoch rotation; integrate trusted playback receipts.",
+    "Validate correction identity and epoch policy, automatic restart epoch rotation and integration."
   ],
   "source_links": [
     {
