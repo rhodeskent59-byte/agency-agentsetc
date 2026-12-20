@@ -8,8 +8,8 @@
   "slug": "ai-office",
   "title": "ETC HQ • AI Employees",
   "tag": "OFFICE / WORKFORCE",
-  "state": "Existing code repositories; 24/7 employee runtime not independently verified",
-  "detail": "Existing local HQ source and offline employee runtime inspected. Isolated guarded job adapter tested; not integrated or deployed.",
+  "state": "Private development branch adds a guarded local-offline approval prototype; no production workforce deployment verified",
+  "detail": "The original local task runner and web console have private dev-branch changes for Submit → locally Approve → Run, atomic claims and recorded events. Local isolated tests passed; full original repository suite and live operation were not executed in this checkpoint.",
   "schedule": "Every hour at :15 MT",
   "metrics": [
     [
@@ -56,6 +56,11 @@
       "Guarded gateway v0.6 isolated suite",
       "48 passed / 0 failed",
       "21 new + 27 prior isolated regression checks; 3.75s wall time"
+    ],
+    [
+      "2026-12-19 local guarded-approval harness",
+      "26 passed / 0 failed",
+      "19 gate, 4 transform, 3 representative integration tests; original repository suite not rerun"
     ]
   ],
   "tests": [
@@ -100,20 +105,26 @@
       "result": "48 PASSED / 0 FAILED",
       "scope": "Sandbox-only SQLite guarded job-flow tests; no authenticated user, physical device, live AI worker, or original HQ runtime execution",
       "source": "Locally executed Python unittest, 3.75s wall"
+    },
+    {
+      "id": "ETC-HQ-20261219-DEVGATE",
+      "result": "26 PASS / 0 FAIL",
+      "scope": "Local SQLite approval gate, transformation smoke and representative dispatch tests only; private feature-branch sources read back but not executed",
+      "source": "Python unittest in isolated local container"
     }
   ],
   "blockers": [
-    "Existing office console and command-line executor still allow direct local deterministic runs; guarded adapter not yet integrated.",
-    "Trusted owner and worker authentication and reviewed task-handler permissions are required for consequential dispatch.",
-    "Original repository 27-test suite, B01–B20 register and authoritative ten-engineer queue are not yet reproduced/recovered.",
-    "Live model, voice routing and 24/7 workforce deployment remain unverified."
+    "Feature-branch changes require execution of the actual original application test suite and end-to-end HTTP/CLI tests before merge.",
+    "Local manual approval and CSRF token do not authenticate an owner; real identity and permission gates remain required for consequential work.",
+    "Historical B01–B20 register and authoritative ten-engineer queue not recovered from inspected sources.",
+    "Actual agent deployment, external model inference and bidirectional live voice not verified."
   ],
   "next_steps": [
-    "Reproduce original employee_runtime test suite from a private isolated source checkout.",
-    "Integrate fail-closed authorization at every consequential entry point, including legacy CLI/web paths, then test denial.",
-    "Bind authenticated owner approval and worker identity; restrict tool execution.",
-    "Investigate stranded-running jobs without automatic replay; verify receipts and integrity.",
-    "Integrate verified task status into the existing three-panel interface."
+    "Run the updated private feature-branch 33-test source suite on an isolated checkout with input CSVs; fix any failures.",
+    "Test Submit → local Approve → Run and revocation in the actual web server and CLI, including restart, race and crash scenarios.",
+    "Integrate verified identity and worker-scoped tool permissions before consequential or external tasks.",
+    "Connect live evidence-backed job statuses to the three-panel dashboard and later voice routing; avoid false seat counts.",
+    "Recover B01–B20/engineer job history independently without blocking safe coding."
   ],
   "source_links": [
     "https://www.sqlite.org/lang_transaction.html"
@@ -169,6 +180,16 @@
       "observed_wall_test_seconds": 3.75,
       "evidence_source": "Local isolated Python unittest and authenticated read-only source inspection; no private files published",
       "remaining_blockers": "Original runtime integration, real authentication, workforce queue recovery, full source-suite baseline and voice unverified"
+    },
+    {
+      "run_id": "ETC-HQ-20261219-DEVGATE",
+      "date": "2026-12-19",
+      "tests_passed": 26,
+      "tests_failed": 0,
+      "observed_test_duration_seconds": 0.492,
+      "run_duration_seconds": null,
+      "evidence_source": "Isolated local Python unittest; authenticated private GitHub dev-branch readback; no private artifacts published",
+      "remaining_blockers": "Real owner authentication, full original suite, live jobs and workforce queue unverified"
     }
   ]
 }
