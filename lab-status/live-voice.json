@@ -9,7 +9,7 @@
   "title": "Brain • Live Voice Agent",
   "tag": "VOICE / CONTINUITY",
   "state": "Prototype tested; end-to-end live voice not yet verified",
-  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration.",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only.",
   "schedule": "Every hour at :05 MT",
   "metrics": [
     [
@@ -56,6 +56,11 @@
       "VT-043 receipt state",
       "12/12",
       "synthetic only"
+    ],
+    [
+      "VT-044 persistence",
+      "8/8",
+      "12 baseline checks also passed"
     ]
   ],
   "tests": [
@@ -111,6 +116,13 @@
       "scope": "Synthetic frame boundaries, duplicate/regressive/future receipts, reconnect epoch and correction revision; no physical playback",
       "source": "Isolated Python unittest, 2026-12-20T00:13:43Z",
       "sha256": "5a1dfba2f4f65aceb630056c6ffa691ab01475d125a6a8a2e8a5fbdf287dcfb6"
+    },
+    {
+      "id": "VT044-20261219",
+      "result": "8/8 new PASS; 12/12 baseline PASS",
+      "scope": "SQLite close/reopen, rollback, stale writer, two sequential connections, correction and reconnect; synthetic only",
+      "source": "Local Python 3.13.5 unittest, 2026-12-20T01:12:20Z",
+      "sha256": "a3b8ef338df58968ed69485d38ef38435b8de3da7c9c15c6e6fcba9be894eeff"
     }
   ],
   "blockers": [
@@ -127,7 +139,8 @@
     "Integrate boundary receipt adapter with original harness and device-confirmed playback; validate ambiguous word boundaries.",
     "Validate non-ASCII and normalized number spans, then integrate trusted device receipts.",
     "Resolve ambiguous character offsets and number expansion without guessing; validate device receipts.",
-    "Integrate epoch-aware receipts with actual playback adapter; verify persistence and concurrent events."
+    "Integrate epoch-aware receipts with actual playback adapter; verify persistence and concurrent events.",
+    "Test process-kill recovery, true concurrent writers, validated transitions and authenticated device receipts."
   ],
   "source_links": [
     {
