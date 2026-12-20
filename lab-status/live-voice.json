@@ -258,6 +258,13 @@
       "scope": "Legacy pause/resume receipt alias reproduced; isolated single-owner generation fence rejects late and duplicate receipts, correction and reconnect cases. No physical audio or desktop integration.",
       "source": "Local unittest completed 2026-12-20T20:15:29Z",
       "active_seconds": 6.666
+    },
+    {
+      "id": "VT059-20261220",
+      "result": "81/81 PASS; 5 new, 76 inherited",
+      "scope": "Isolated single-owner output loop with synthetic sink; cancellation callback fencing, correction, duplicate and failure handling, no parallel start. No physical audio or desktop integration.",
+      "source": "Local unittest completed 2026-12-20T21:06:31Z",
+      "active_seconds": 4.741
     }
   ],
   "blockers": [
