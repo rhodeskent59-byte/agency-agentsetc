@@ -165,6 +165,14 @@
       "scope": "Isolated HMAC correction authentication, revision and epoch checks, replay rejection across database reopen; synthetic key; no physical audio or production security validation",
       "source": "Local unittest 2026-12-20T06:10:07Z",
       "active_seconds": 2.606
+    },
+    {
+      "id": "VT049-20261220",
+      "result": "1/1 new PASS; 34/34 inherited PASS",
+      "scope": "12 malformed authentication tags rejected without revision change; valid follow-up accepted; inherited non-ASCII TypeError reproduced; isolated synthetic test",
+      "source": "Local Python 3.13.5 unittest 2026-12-20T07:12:41Z",
+      "active_seconds": 2.561,
+      "sha256": "bca355cd65fdf0b82340136ea4a5e6c1a5ca70e59ac42d0f24122c8fdb868087"
     }
   ],
   "blockers": [
