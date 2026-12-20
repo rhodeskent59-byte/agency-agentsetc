@@ -8,7 +8,7 @@
   "slug": "fault-codes",
   "title": "Universal Fault Code Registry",
   "tag": "HOUSE-OBD / QUALITY",
-  "state": "118 canonical database records verified historically; I1017 isolated evidence-chain synthetic tests passed. Real-world validation and evidence provenance remain open.",
+  "state": "118 canonical records historically verified; I1017 signed checkpoint synthetic lab passed; independent real-world validation unresolved.",
   "detail": "The live OBD registry was inspected directly through its connected Supabase project. Code counts are real database rows, not proof of diagnostic accuracy, code certification, or field validation.",
   "schedule": "Every hour at :10 MT",
   "metrics": [
@@ -41,6 +41,11 @@
       "I1017 synthetic chain scenarios",
       "21/21",
       "local isolated fixture; no real device test"
+    ],
+    [
+      "I1017 signed checkpoint synthetic cases",
+      "26/26",
+      "local test; no physical or production validation"
     ]
   ],
   "tests": [
@@ -96,6 +101,12 @@
       "scope": "I1017 local hash-chain lab: 13 integrity candidates, 6 UNKNOWN abstentions, 2 verified fixtures. First run had 2 incorrect expected labels, corrected and rerun. No actual physical or production diagnostic test.",
       "source": "Local isolated CPython 3.13.5 on synthetic records; retained offline audit package",
       "observed_test_process_seconds": 2.3
+    },
+    {
+      "id": "REG-20261220-12",
+      "result": "26/26 PASS new; 51/51 prior PASS lines rerun",
+      "scope": "I1017 Ed25519 signed checkpoints over synthetic SQLite evidence. A stale valid signature fails against a newer separately supplied head. Joint DB+head rollback remains a demonstrated limitation. No physical or production diagnostic tests.",
+      "source": "Synthetic isolated CPython 3.13.5 / cryptography 46.0.4; no customer data, no signing key deployed"
     }
   ],
   "blockers": [
@@ -104,7 +115,8 @@
     "OEM applicability, physical tests, licensing, and independent release approval remain incomplete.",
     "No release gate record has all three evidence, reviewer and signoff identifiers populated.",
     "Evidence, reviewer and signoff identifiers are each absent across release gates; source artifact authentication remains pending.",
-    "I1017 lab needs independently protected anchor/count, durable replay state and production source-key management before reliance; synthetic evidence only."
+    "I1017 lab needs independently protected anchor/count, durable replay state and production source-key management before reliance; synthetic evidence only.",
+    "I1017 latest trusted-head reference is not protected by a separate production trust principal; joint rollback can pass."
   ],
   "next_steps": [
     "Recover authenticated source artifacts and authorized reviewer records; verify document hashes, rights and exact equipment applicability.",
@@ -112,7 +124,8 @@
     "Review and fix public execution permission of privileged function in an authorized migration.",
     "Close evidence-to-protocol provenance and equipment applicability gaps.",
     "Complete bench and independent reviewer gates before commercial validation claims.",
-    "Test durable trusted anchor and nonce persistence with synthetic SQLite restart/crash scenarios in a separate isolated experiment."
+    "Test durable trusted anchor and nonce persistence with synthetic SQLite restart/crash scenarios in a separate isolated experiment.",
+    "Build genuinely independently protected latest-head witness and test joint rollback; do not treat current caller-supplied lab head as production security."
   ],
   "source_links": [
     "https://www.rfc-editor.org/rfc/rfc8785.html",
