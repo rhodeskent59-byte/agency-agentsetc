@@ -9,7 +9,7 @@
   "title": "Brain • Live Voice Agent",
   "tag": "VOICE / CONTINUITY",
   "state": "Prototype tested; end-to-end live voice not yet verified",
-  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only.",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only. VT-045 reproduced 20 baseline checks and passed two abrupt child-process exit recovery checks; no physical audio or power-loss test.",
   "schedule": "Every hour at :05 MT",
   "metrics": [
     [
@@ -61,6 +61,11 @@
       "VT-044 persistence",
       "8/8",
       "12 baseline checks also passed"
+    ],
+    [
+      "VT-045 process exit",
+      "2/2",
+      "20 baseline checks also passed"
     ]
   ],
   "tests": [
@@ -123,6 +128,12 @@
       "scope": "SQLite close/reopen, rollback, stale writer, two sequential connections, correction and reconnect; synthetic only",
       "source": "Local Python 3.13.5 unittest, 2026-12-20T01:12:20Z",
       "sha256": "a3b8ef338df58968ed69485d38ef38435b8de3da7c9c15c6e6fcba9be894eeff"
+    },
+    {
+      "id": "VT045-20261219",
+      "result": "2/2 new PASS; 20/20 baseline PASS",
+      "scope": "SQLite committed and uncommitted writes followed by os._exit(17); integrity and explicit reconnect checks; synthetic only",
+      "source": "Local Python 3.13.5 unittest, 2026-12-20T03:10:03Z"
     }
   ],
   "blockers": [
@@ -140,7 +151,8 @@
     "Validate non-ASCII and normalized number spans, then integrate trusted device receipts.",
     "Resolve ambiguous character offsets and number expansion without guessing; validate device receipts.",
     "Integrate epoch-aware receipts with actual playback adapter; verify persistence and concurrent events.",
-    "Test process-kill recovery, true concurrent writers, validated transitions and authenticated device receipts."
+    "Test process-kill recovery, true concurrent writers, validated transitions and authenticated device receipts.",
+    "Test concurrent writers and automatic epoch rotation on restart."
   ],
   "source_links": [
     {
