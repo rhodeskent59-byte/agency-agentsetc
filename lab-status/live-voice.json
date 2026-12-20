@@ -9,7 +9,7 @@
   "title": "Brain • Live Voice Agent",
   "tag": "VOICE / CONTINUITY",
   "state": "Prototype tested; end-to-end live voice not yet verified",
-  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only. VT-045 reproduced 20 baseline checks and passed two abrupt child-process exit recovery checks; no physical audio or power-loss test. VT-046 passed two concurrent-writer tests across 60 fresh database races and reproduced 22 baseline tests; correction priority is not guaranteed. VT-047 tested revision-scoped atomic correction: 26/26 total tests passed, including 60 new races and both forced event orders; duplicate correction rejected. No live audio. VT-050 reproduced and guarded integer overflow; 37/37 tests passed. VT-051 extended the isolated SQLite prototype with guarded session-open epoch rotation: 6 new tests and 37 inherited tests passed; 31 concurrent trials, including exhaustion; no live audio. VT-052 isolated session key adapter passed 47/47 tests; no live audio. VT-053 reproduced and repaired session epoch misbinding in an isolated adapter; 50/50 tests passed.",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration. VT-044 extended VT-043 with SQLite checkpoint persistence: 8 new and 12 baseline tests passed; synthetic only. VT-045 reproduced 20 baseline checks and passed two abrupt child-process exit recovery checks; no physical audio or power-loss test. VT-046 passed two concurrent-writer tests across 60 fresh database races and reproduced 22 baseline tests; correction priority is not guaranteed. VT-047 tested revision-scoped atomic correction: 26/26 total tests passed, including 60 new races and both forced event orders; duplicate correction rejected. No live audio. VT-050 reproduced and guarded integer overflow; 37/37 tests passed. VT-051 extended the isolated SQLite prototype with guarded session-open epoch rotation: 6 new tests and 37 inherited tests passed; 31 concurrent trials, including exhaustion; no live audio. VT-052 isolated session key adapter passed 47/47 tests; no live audio. VT-053 reproduced and repaired session epoch misbinding in an isolated adapter; 50/50 tests passed. VT-054 exercised four independent SQLite workers across 30 trials; all 120 session allocations were distinct within their trial, 90 stale corrections rejected and 30 current corrections accepted; 51/51 regression tests passed. No physical audio.",
   "schedule": "Every hour at :05 MT",
   "metrics": [
     [
@@ -91,6 +91,11 @@
       "VT-052 session keys",
       "4/4",
       "43 inherited tests passed"
+    ],
+    [
+      "VT-054 parallel session opens",
+      "30/30 trials",
+      "120 allocations; 90 stale rejections; 30 current acceptances"
     ]
   ],
   "tests": [
@@ -217,6 +222,13 @@
       "scope": "Deterministic interleaving reproduced legacy session epoch misbinding; atomic returned epoch prevents stale correction; current session succeeds. No physical audio.",
       "source": "Local unittest 2026-12-20T14:07:19Z",
       "active_seconds": 5.449
+    },
+    {
+      "id": "VT054-20261220",
+      "result": "1/1 new PASS; 50/50 inherited PASS",
+      "scope": "30 four-worker trials; 90 stale rejections, 30 current acceptances; isolated synthetic corrections, no device test",
+      "source": "Local unittest completed 2026-12-20T15:12:00Z",
+      "active_seconds": 3.872
     }
   ],
   "blockers": [
