@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "report_date": "2026-12-18",
+  "report_date": "2026-12-19",
   "report_timezone": "America/Denver",
   "publication": "sanitized public engineering summary",
   "auto_publish_verified": true,
@@ -9,7 +9,7 @@
   "title": "Brain • Live Voice Agent",
   "tag": "VOICE / CONTINUITY",
   "state": "Prototype tested; end-to-end live voice not yet verified",
-  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks.",
+  "detail": "The existing speech laboratory has passed multiple controlled continuity and PCM cancellation batches. The latest word-aligned speech experiment failed two checks, and a microphone-to-speaker session has not yet been verified. A separate offline diagnostic probe passed six checks; original failures remain open. VT-041 passed 18 guarded-receipt checks using offline synthesis and simulated playback. VT-042 passed 18 checks: seven repeatability pairs, seven alignment policy checks (five conservative rejections), and four simulated receipt checks. VT-043 isolated receipt-state simulation passed 12/12 checks; no device or original harness integration.",
   "schedule": "Every hour at :05 MT",
   "metrics": [
     [
@@ -51,6 +51,11 @@
       "VT-042 alignment policy",
       "18/18",
       "offline synthesis; five unsupported inputs rejected"
+    ],
+    [
+      "VT-043 receipt state",
+      "12/12",
+      "synthetic only"
     ]
   ],
   "tests": [
@@ -99,6 +104,13 @@
       "scope": "14 offline synthesis runs; simulated receipts; five unsupported or ambiguous lexical forms rejected; no physical playback",
       "source": "Local VT-042 test.py and results.json; https://sources.debian.org/src/espeak/1.48.15%2Bdfsg-2/src/speak_lib.h",
       "active_seconds": 11.9471367
+    },
+    {
+      "id": "VT043-20261219",
+      "result": "12/12 PASS; 0 failed",
+      "scope": "Synthetic frame boundaries, duplicate/regressive/future receipts, reconnect epoch and correction revision; no physical playback",
+      "source": "Isolated Python unittest, 2026-12-20T00:13:43Z",
+      "sha256": "5a1dfba2f4f65aceb630056c6ffa691ab01475d125a6a8a2e8a5fbdf287dcfb6"
     }
   ],
   "blockers": [
@@ -114,7 +126,8 @@
     "Port isolated-process and word-start parsing probe into original VT-039 harness once recovered.",
     "Integrate boundary receipt adapter with original harness and device-confirmed playback; validate ambiguous word boundaries.",
     "Validate non-ASCII and normalized number spans, then integrate trusted device receipts.",
-    "Resolve ambiguous character offsets and number expansion without guessing; validate device receipts."
+    "Resolve ambiguous character offsets and number expansion without guessing; validate device receipts.",
+    "Integrate epoch-aware receipts with actual playback adapter; verify persistence and concurrent events."
   ],
   "source_links": [
     {
