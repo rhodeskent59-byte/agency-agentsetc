@@ -236,6 +236,13 @@
       "scope": "60 two-worker mixed-event trials; 29 accepted, 31 rejected; 30 forced open-first; final epoch/revision checks. No live audio.",
       "source": "Local unittest 2026-12-20T16:06:43Z",
       "active_seconds": 4.154
+    },
+    {
+      "id": "VT056-20261220",
+      "result": "69/69 PASS; 3 new, 66 inherited under explicit suite selection",
+      "scope": "Legacy voice bridge epoch race reproduced; atomic replacement tested in 20 four-worker trials, 60 stale writes rejected, 20 current writes accepted; persisted next-word resume passed. Desktop adapter unchanged; no live audio.",
+      "source": "Local Python unittest completed 2026-12-20T18:13:17Z",
+      "active_seconds": 9.28
     }
   ],
   "blockers": [
