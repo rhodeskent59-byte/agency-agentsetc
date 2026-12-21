@@ -308,6 +308,13 @@
       "source": "Local Python 3.13.5 unittest completed 2026-12-21T07:12:05Z",
       "active_seconds": 17.494,
       "sha256": "1993a405ece535f1f2e31051f23206030dde2deb3bcee7b41131f317724b43d9"
+    },
+    {
+      "id": "VT068-20261221",
+      "result": "113/113 PASS; 4 new, 109 inherited",
+      "scope": "Owner-thread integration of SharedPCM, OutputLoop and SQLite bridge using actual spawned synthetic renderers; two-word transfer, interrupt/resume, correction and invalid PCM. Receipts mean pulled PCM, not audible playback. No physical device or desktop integration.",
+      "source": "Local Python 3.13.5 unittest completed 2026-12-21T08:08:25Z",
+      "active_seconds": 30.768
     }
   ],
   "blockers": [
