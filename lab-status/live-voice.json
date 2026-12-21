@@ -356,6 +356,13 @@
       "scope": "Bounded immutable PCM device connected to SafeDesktopControl in isolated tests; partial consumption interruption, correction, capacity and type rejection. No physical audio or production entry point change.",
       "source": "Local unittest completed 2026-12-21T14:08:46Z",
       "active_seconds": 4.239
+    },
+    {
+      "id": "VT075-20261221",
+      "result": "12/12 PASS; 3 new, 9 inherited",
+      "scope": "Lock-serialized in-memory device operations; 100 parallel-consumer trials and 100 flush races passed; capacity retained. No real-time callback guarantee, physical audio or desktop entry point change.",
+      "source": "Local unittest completed 2026-12-21T15:09:01Z",
+      "active_seconds": 3.793
     }
   ],
   "blockers": [
