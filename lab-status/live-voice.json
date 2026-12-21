@@ -300,6 +300,14 @@
       "scope": "Synthetic shared-memory fault injection: partial write crash, size marker then crash, size marker then timeout, fresh request recovery. No failed audio bytes delivered in tested cases. No physical device or desktop integration.",
       "source": "Local unittest completed 2026-12-21T06:15:20Z",
       "active_seconds": 17.248
+    },
+    {
+      "id": "VT067-20261221",
+      "result": "109/109 PASS; 4 new, 105 inherited",
+      "scope": "Deterministic mocked clock and completed child: before deadline accepted; equal and after deadline rejected; cancellation before poll rejected. No real simultaneous scheduling or device testing.",
+      "source": "Local Python 3.13.5 unittest completed 2026-12-21T07:12:05Z",
+      "active_seconds": 17.494,
+      "sha256": "1993a405ece535f1f2e31051f23206030dde2deb3bcee7b41131f317724b43d9"
     }
   ],
   "blockers": [
