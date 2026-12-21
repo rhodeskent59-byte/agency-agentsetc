@@ -293,6 +293,13 @@
       "scope": "Fixed shared-memory PCM buffer read only after successful child exit; timeout, cancel, crash, malformed PCM and 320000-byte transfer tested. Synthetic only; no device or desktop integration.",
       "source": "Local unittest completed 2026-12-21T05:12:56Z",
       "active_seconds": 15.936
+    },
+    {
+      "id": "VT066-20261220",
+      "result": "105/105 PASS; 4 new, 101 inherited",
+      "scope": "Synthetic shared-memory fault injection: partial write crash, size marker then crash, size marker then timeout, fresh request recovery. No failed audio bytes delivered in tested cases. No physical device or desktop integration.",
+      "source": "Local unittest completed 2026-12-21T06:15:20Z",
+      "active_seconds": 17.248
     }
   ],
   "blockers": [
