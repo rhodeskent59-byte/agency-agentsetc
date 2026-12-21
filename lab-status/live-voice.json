@@ -342,6 +342,13 @@
       "scope": "Synthetic device flush and receipt retrieval failures; fence before flush, latch fault, explicit recovery; no physical audio or full regression.",
       "source": "Local unittest 2026-12-21T12:06:55Z",
       "active_seconds": 8.151
+    },
+    {
+      "id": "VT073-20261221",
+      "result": "10/10 PASS; 5 new, 5 inherited",
+      "scope": "In-memory PCM16 device contract: partial consumption, flush, backpressure, invalid input; no physical audio or full regression; new adapter not integrated into desktop.",
+      "source": "Local unittest 2026-12-21T13:07:07Z",
+      "active_seconds": 6.21
     }
   ],
   "blockers": [
