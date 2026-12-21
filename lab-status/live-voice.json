@@ -363,6 +363,13 @@
       "scope": "Lock-serialized in-memory device operations; 100 parallel-consumer trials and 100 flush races passed; capacity retained. No real-time callback guarantee, physical audio or desktop entry point change.",
       "source": "Local unittest completed 2026-12-21T15:09:01Z",
       "active_seconds": 3.793
+    },
+    {
+      "id": "VT076-20261221",
+      "result": "11/11 PASS after test cleanup fix; 4 new, 7 inherited",
+      "scope": "Non-waiting lock acquisition in synthetic PCM callback; 100 forced contention trials, controller interruption/resume, invalid frames and flush. Initial test teardown error retained locally. No physical audio or real-time guarantee.",
+      "source": "Local unittest completed 2026-12-21T16:06:55Z",
+      "active_seconds": 6.258
     }
   ],
   "blockers": [
