@@ -322,6 +322,19 @@
       "scope": "Single outstanding synthetic PCM packet; explicit trusted receipt advances cursor; stale receipt rejected after interruption or correction. No physical device testing.",
       "source": "Local Python 3.13.5 unittest, 2026-12-21 09:08 UTC",
       "active_seconds": 5.085
+    },
+    {
+      "id": "VT070-20261221",
+      "result": "4/4 receipt tests independently rerun PASS",
+      "scope": "Synthetic timeout, correction and reconnect; no device test",
+      "source": "VT071 local unittest 2026-12-21T11:08:53Z"
+    },
+    {
+      "id": "VT071-20261221",
+      "result": "3/3 new PASS; 4/4 inherited PASS",
+      "scope": "Injected desktop control adapter; pause/resume, correction, submission failure; synthetic device and spawned renderer; no physical audio",
+      "source": "Local unittest 2026-12-21T11:08:53Z",
+      "active_seconds": 13.395
     }
   ],
   "blockers": [
