@@ -279,6 +279,13 @@
       "scope": "Single-owner bounded asynchronous PCM adapter; 1000 starts rejected during cancelled but running render; partial playback and wrong-thread rejection tested. Synthetic only; no desktop or physical device integration.",
       "source": "Local unittest completed 2026-12-21T02:06:43Z",
       "active_seconds": 4.353
+    },
+    {
+      "id": "VT064-20261220",
+      "result": "96/96 PASS; 4 new, 92 inherited",
+      "scope": "Isolated spawned renderer prototype; timeout and fresh request recovery, cancellation, child crash and malformed PCM. Synthetic only; no device or desktop integration. Polling IPC and termination bounds require further validation.",
+      "source": "Local unittest completed 2026-12-21T04:12:14Z",
+      "active_seconds": 6.995
     }
   ],
   "blockers": [
