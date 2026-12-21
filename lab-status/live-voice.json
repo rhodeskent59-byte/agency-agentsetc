@@ -370,6 +370,13 @@
       "scope": "Non-waiting lock acquisition in synthetic PCM callback; 100 forced contention trials, controller interruption/resume, invalid frames and flush. Initial test teardown error retained locally. No physical audio or real-time guarantee.",
       "source": "Local unittest completed 2026-12-21T16:06:55Z",
       "active_seconds": 6.258
+    },
+    {
+      "id": "VT077-20261221",
+      "result": "8/8 PASS; 4 new, 4 inherited",
+      "scope": "Synthetic PCM16 fixed-length output, zero padding on contention or underrun, 100 forced contention trials, interruption and bounds. Consumption receipts are not physical playback evidence.",
+      "source": "Local unittest completed 2026-12-21T17:10:04Z",
+      "active_seconds": 1.933
     }
   ],
   "blockers": [
