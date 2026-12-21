@@ -315,6 +315,13 @@
       "scope": "Owner-thread integration of SharedPCM, OutputLoop and SQLite bridge using actual spawned synthetic renderers; two-word transfer, interrupt/resume, correction and invalid PCM. Receipts mean pulled PCM, not audible playback. No physical device or desktop integration.",
       "source": "Local Python 3.13.5 unittest completed 2026-12-21T08:08:25Z",
       "active_seconds": 30.768
+    },
+    {
+      "id": "VT069-20261221",
+      "result": "3/3 focused PASS; full regression incomplete",
+      "scope": "Single outstanding synthetic PCM packet; explicit trusted receipt advances cursor; stale receipt rejected after interruption or correction. No physical device testing.",
+      "source": "Local Python 3.13.5 unittest, 2026-12-21 09:08 UTC",
+      "active_seconds": 5.085
     }
   ],
   "blockers": [
