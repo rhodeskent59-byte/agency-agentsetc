@@ -272,6 +272,13 @@
       "scope": "Bounded mono int16 PCM pull sink connected to isolated output loop; synthetic cancellation, resume, padding, bounds and duplicate cancellation checks. No device or desktop integration; receipt means submitted frames only.",
       "source": "Local unittest completed 2026-12-21T00:09:16Z",
       "active_seconds": 9.999
+    },
+    {
+      "id": "VT062-20261220",
+      "result": "92/92 PASS; 3 new, 89 inherited",
+      "scope": "Single-owner bounded asynchronous PCM adapter; 1000 starts rejected during cancelled but running render; partial playback and wrong-thread rejection tested. Synthetic only; no desktop or physical device integration.",
+      "source": "Local unittest completed 2026-12-21T02:06:43Z",
+      "active_seconds": 4.353
     }
   ],
   "blockers": [
