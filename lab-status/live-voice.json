@@ -286,6 +286,13 @@
       "scope": "Isolated spawned renderer prototype; timeout and fresh request recovery, cancellation, child crash and malformed PCM. Synthetic only; no device or desktop integration. Polling IPC and termination bounds require further validation.",
       "source": "Local unittest completed 2026-12-21T04:12:14Z",
       "active_seconds": 6.995
+    },
+    {
+      "id": "VT065-20261220",
+      "result": "101/101 PASS; 5 new, 96 inherited",
+      "scope": "Fixed shared-memory PCM buffer read only after successful child exit; timeout, cancel, crash, malformed PCM and 320000-byte transfer tested. Synthetic only; no device or desktop integration.",
+      "source": "Local unittest completed 2026-12-21T05:12:56Z",
+      "active_seconds": 15.936
     }
   ],
   "blockers": [
