@@ -335,6 +335,13 @@
       "scope": "Injected desktop control adapter; pause/resume, correction, submission failure; synthetic device and spawned renderer; no physical audio",
       "source": "Local unittest 2026-12-21T11:08:53Z",
       "active_seconds": 13.395
+    },
+    {
+      "id": "VT072-20261221",
+      "result": "5/5 PASS; 2 new, 3 inherited",
+      "scope": "Synthetic device flush and receipt retrieval failures; fence before flush, latch fault, explicit recovery; no physical audio or full regression.",
+      "source": "Local unittest 2026-12-21T12:06:55Z",
+      "active_seconds": 8.151
     }
   ],
   "blockers": [
