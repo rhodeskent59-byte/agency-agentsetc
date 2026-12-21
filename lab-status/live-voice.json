@@ -349,6 +349,13 @@
       "scope": "In-memory PCM16 device contract: partial consumption, flush, backpressure, invalid input; no physical audio or full regression; new adapter not integrated into desktop.",
       "source": "Local unittest 2026-12-21T13:07:07Z",
       "active_seconds": 6.21
+    },
+    {
+      "id": "VT074-20261221",
+      "result": "9/9 PASS; 4 new, 5 inherited",
+      "scope": "Bounded immutable PCM device connected to SafeDesktopControl in isolated tests; partial consumption interruption, correction, capacity and type rejection. No physical audio or production entry point change.",
+      "source": "Local unittest completed 2026-12-21T14:08:46Z",
+      "active_seconds": 4.239
     }
   ],
   "blockers": [
