@@ -384,6 +384,13 @@
       "scope": "Runnable isolated text-to-synthetic-PCM CLI with persisted session reconnect and correction. CLI smoke passed. Full discovery timed out; no physical audio or speech synthesis verification.",
       "source": "Local unittest completed 2026-12-21T18:10:08Z",
       "active_seconds": 3.768
+    },
+    {
+      "id": "VT079-20261221",
+      "result": "3/3 new focused tests passed after initial integration error; inherited reconnect and recovery failures remain",
+      "scope": "Offline eSpeak PCM generation and in-memory session integration; no physical playback or intelligibility assessment. Full regression incomplete.",
+      "source": "Local unittest 2026-12-21T19:08:52Z",
+      "active_seconds": 10.585
     }
   ],
   "blockers": [
