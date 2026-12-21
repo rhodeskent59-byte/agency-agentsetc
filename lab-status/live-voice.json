@@ -265,6 +265,13 @@
       "scope": "Isolated single-owner output loop with synthetic sink; cancellation callback fencing, correction, duplicate and failure handling, no parallel start. No physical audio or desktop integration.",
       "source": "Local unittest completed 2026-12-20T21:06:31Z",
       "active_seconds": 4.741
+    },
+    {
+      "id": "VT060-20261220",
+      "result": "86/86 PASS; 5 new, 81 inherited",
+      "scope": "Bounded mono int16 PCM pull sink connected to isolated output loop; synthetic cancellation, resume, padding, bounds and duplicate cancellation checks. No device or desktop integration; receipt means submitted frames only.",
+      "source": "Local unittest completed 2026-12-21T00:09:16Z",
+      "active_seconds": 9.999
     }
   ],
   "blockers": [
