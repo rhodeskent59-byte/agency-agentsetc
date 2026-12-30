@@ -1,0 +1,4 @@
+# Needed only to accept Excel and PDF files. CSV intake uses the standard library alone.
+openpyxl==3.1.5
+pdfplumber==0.11.11
+pypdfium2==5.15.2

@@ -379,11 +379,15 @@ class Pipeline(Queue):
             raise Rejected("Source files need distinct names")
         contents = {}
         for p in paths:
-            if p.suffix.lower() != ".csv":
-                raise Rejected(f"{p.name}: only CSV is supported; export spreadsheets to CSV first")
+            kind = p.suffix.lower()
+            if kind not in records.SIGNATURES:
+                raise Rejected(f"{p.name}: only CSV, Excel (.xlsx) and PDF are supported; save older .xls files as .xlsx")
             if not p.is_file() or p.stat().st_size > records.MAX_BYTES:
                 raise Rejected(f"{p.name}: missing or larger than 1 MB")
             contents[p.name] = p.read_bytes()
+            if not contents[p.name].startswith(records.SIGNATURES[kind]):
+                raise Rejected(f"{p.name}: not a readable {kind} file; only CSV, Excel (.xlsx) and PDF are supported, "
+                               "without a password")
         folder = self.folder(o["id"], "intake", rev)
         for name, data in contents.items():
             self.save(folder / name, data)

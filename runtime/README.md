@@ -10,6 +10,8 @@ categories. It doesn't install or execute repository prompts or scripts.
 On a Linux or macOS computer with Python 3.10 or newer, from the repo root:
 
 ~~~sh
+python3 -m venv .venv && . .venv/bin/activate
+python3 -m pip install -r runtime/requirements.txt
 python3 -m unittest discover -s runtime/tests -v
 python3 -m runtime.worker submit example-01 sales-draft 'Fictional equipment records pilot'
 python3 -m runtime.worker show example-01
@@ -138,9 +140,33 @@ What it enforces:
 - Unknown values are listed, not guessed. Values that look like passwords or
   entry codes are withheld. This is a pattern check, so review the files too.
 
+### Customer files
+
+Intake accepts CSV, Excel (`.xlsx`, `.xlsm`) and PDF, up to 1 MB each, and one
+job can mix them. Excel and PDF need `runtime/requirements.txt` and
+Python 3.11 or newer; CSV needs neither.
+
+- **Excel**: reads every visible sheet that has a row with known column names.
+  The register's `source_row` looks like `Equipment!5`.
+- **PDF**: reads tables with ruled cells and typed text, including tables that
+  continue on the next page. `source_row` looks like `page 1 table 1 row 5`.
+
+The register says `UNKNOWN`, and the missing-information list says why, when a
+value can't be read for certain. Examples are formulas with no saved result,
+Excel errors, special number formats, merged cells, text that runs over a cell
+border, and serial numbers or dates that wrap onto a second line. Hidden sheets,
+scanned pages, tables without ruled lines and text outside a table are listed
+too, not read. A file set with no readable table at all is refused. Comments,
+drawings and pictures inside Excel files aren't read or listed.
+
+QA reads the original again with different code (`originals.py`), so a reading
+mistake shows up as a difference. If QA keeps failing on a PDF, the two readings
+disagree: ask the customer for a spreadsheet.
+
 Limits: it doesn't send mail, issue invoices, charge cards or call a model.
 It records receipt IDs that a person or an authorized tool supplies, and can't
-confirm them with the provider. Source files must be CSV. Anyone with access to
+confirm them with the provider. Old `.xls` and password-protected
+files must be saved again first. Anyone with access to
 the host account can approve, so run it only as the owner. The ledger check
 detects edits, but not a rewrite of the whole file.
 
