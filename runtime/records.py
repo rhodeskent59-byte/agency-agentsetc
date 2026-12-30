@@ -1,7 +1,7 @@
 """Equipment-records deliverables: build a register from permitted customer files, then check it.
 
-build() and check() share the column-name table but no parsing or mapping logic. check()
-re-reads the preserved originals, so a mistake in build() is not repeated in its own review.
+build() and check() share the column-name, placeholder and sensitive-pattern tables but no parsing
+or mapping logic. check() re-reads the preserved originals, so a mistake in build() is not repeated in its own review.
 For Excel and PDF files, build() reads through intake.py and check() through originals.py.
 """
 import csv
@@ -23,8 +23,10 @@ UNKNOWN = "UNKNOWN"
 QUARANTINED = "QUARANTINED"
 COLUMNS = ("asset_id", "source_file", "source_row") + FIELDS
 FILES = ("register.csv", "missing-information.csv", "handoff.pdf")
-SECRET_HEADER = re.compile(r"passw|passcode|credential|login|user ?name|\bpin\b|(access|gate|door|alarm|lockbox|entry) ?code", re.I)
-SECRET_VALUE = re.compile(r"passw(or)?d|passcode|\bpin\b\W*\d|(access|gate|door|alarm|lockbox|entry)\s*code", re.I)
+PLACEHOLDERS = frozenset(("unknown", "n/a", "na", "none", "tbd", "tba", "?", "-", "--"))
+_CODE = r"(access|gate|door|alarm|lockbox|entry|keypad|security)[\s_-]*code"
+SECRET_HEADER = re.compile(r"passw|passcode|\bpwd\b|credential|login|user[\s_-]*name|\bpin\b|" + _CODE, re.I)
+SECRET_VALUE = re.compile(r"passw(or)?d|passcode|\bpwd\b|\bpin\b\W*(is\W*)?\d|" + _CODE, re.I)
 
 
 def sha(data):
@@ -82,6 +84,8 @@ def build(sources, title):
                 gap("", raw, "column not placed in register; kept in original", label)
             else:
                 mapping[field] = i
+        if not mapping:  # a missing header row or another delimiter would silently lose every value
+            raise BadSource(f"{label}: no recognised column headings; use a comma-separated file with a header row")
         for line, row in rows:
             where = _where(file, line)
             if len(row) != len(head):
@@ -100,6 +104,9 @@ def build(sources, title):
                     value = UNKNOWN
                     if f in REQUIRED:
                         gap(aid, f, "missing", where)
+                elif value.strip().lower() in PLACEHOLDERS:
+                    if f in REQUIRED:
+                        gap(aid, f, "placeholder in source; confirm with customer", where)
                 elif f in ("tag", "serial"):
                     first = seen.setdefault((f, value.strip().lower()), aid)
                     if first != aid:
@@ -124,26 +131,33 @@ def _csv(columns, rows):
     return out.getvalue().encode()
 
 
+def _shown(text):
+    """The text as the PDF font can show it; characters it lacks become escapes."""
+    return "".join(c if c.isprintable() else " " for c in text).encode("cp1252", "backslashreplace").decode("cp1252")
+
+
+def _wrap(text, first="", rest="    "):
+    return textwrap.wrap(_shown(text), 92, initial_indent=first, subsequent_indent=rest)
+
+
 def _pages(title, assets, gaps):
-    lines = [title, f"{len(assets)} assets, {len(gaps)} items to confirm",
+    lines = [*_wrap(title), f"{len(assets)} assets, {len(gaps)} items to confirm",
              "Compiled only from records the customer supplied. No inspection, diagnosis or certification.", ""]
     for a in assets:
-        lines.append(f"{a['asset_id']}  (source: {_where(a['source_file'], a['source_row'])})")
+        lines += _wrap(f"{a['asset_id']}  (source: {_where(a['source_file'], a['source_row'])})")
         for f in FIELDS:
-            lines += textwrap.wrap(f"{f}: {a[f]}", 92, initial_indent="  ", subsequent_indent="    ")
+            lines += _wrap(f"{f}: {a[f]}", "  ")
         lines.append("")
     lines.append("MISSING OR UNCONFIRMED INFORMATION")
     for g in gaps:
-        lines += textwrap.wrap(f"{g['asset_id'] or 'FILE'} | {g['field']} | {g['issue']} | {g['source']}",
-                               92, subsequent_indent="    ")
+        lines += _wrap(f"{g['asset_id'] or 'FILE'} | {g['field']} | {g['issue']} | {g['source']}")
     return [lines[i:i + 60] for i in range(0, len(lines), 60)]
 
 
 def _pdf(pages):
-    """Minimal text PDF. Characters the built-in font lacks appear as escapes; the CSV stays exact."""
+    """Minimal text PDF of lines already passed through _shown(); the CSV stays exact."""
     def text(s):
-        b = "".join(c if c.isprintable() else " " for c in s).encode("cp1252", "backslashreplace")
-        return b.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+        return s.encode("cp1252").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
     kids = " ".join(f"{4 + 2 * i} 0 R" for i in range(len(pages)))
     objects = [b"<< /Type /Catalog /Pages 2 0 R >>",
                f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode(),
@@ -206,10 +220,12 @@ def check(sources, package):
                 unknown_ok &= (r["asset_id"], field) in unreadable
             elif r[field] == UNKNOWN and not source.strip():
                 unknown_ok &= field == "notes" or (r["asset_id"], field) in flagged
-            elif r[field] == QUARANTINED:
+            elif r[field] == QUARANTINED and SECRET_VALUE.search(source):
                 unknown_ok &= (r["asset_id"], field) in flagged
             else:
                 faithful &= r[field] == source
+                if field != "notes" and source.strip().lower() in PLACEHOLDERS:
+                    unknown_ok &= (r["asset_id"], field) in flagged
     for name, heads in columns.items():
         for field in FIELDS:
             extra = [h for h in heads if re.sub(r"[\s_.]+", " ", h).strip().lower() in ALIASES[field]][1:]

@@ -113,7 +113,7 @@ class Pipeline(Queue):
                   (*entry.values(), digest(entry)))
 
     def verify_ledger(self):
-        """Detects edits to recorded history. It cannot stop someone who can rewrite the whole file."""
+        """Detects edits to recorded history, but not removal of the newest entries or a full rewrite."""
         prev = ""
         with self.tx(False) as c:
             for row in map(dict, c.execute("SELECT * FROM ledger ORDER BY seq")):
