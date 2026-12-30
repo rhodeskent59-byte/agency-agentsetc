@@ -1,0 +1,14 @@
+{
+  "note": "Starting team from First Revenue Execution Order section 15, with QA split from Delivery so review stays independent. seat is the ID in the existing 60-role roster; null means not yet matched. Do not invent seats.",
+  "roles": {
+    "ai-manager": {"seat": null, "capabilities": ["opportunity.manage"]},
+    "leads": {"seat": null, "capabilities": ["lead.qualify"]},
+    "offer-builder": {"seat": "offer-builder", "capabilities": ["offer.draft"]},
+    "sales": {"seat": null, "capabilities": ["acceptance.record"]},
+    "project-planner": {"seat": null, "capabilities": ["intake.record"]},
+    "delivery": {"seat": null, "capabilities": ["register.build", "release.prepare", "delivery.record"]},
+    "qa": {"seat": null, "capabilities": ["package.verify"]},
+    "finance": {"seat": null, "capabilities": ["invoice.draft", "payment.record", "job.reconcile"]},
+    "customer-success": {"seat": null, "capabilities": ["followup.draft"]}
+  }
+}

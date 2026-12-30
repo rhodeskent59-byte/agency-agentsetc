@@ -87,3 +87,62 @@ supplied `required` and `observed` label lists for gaps, duplicate uploads,
 and unexpected labels. The routine automatically approves **only its two fixed
 fictional fixtures** and checks the persisted audit trail and tool outputs.
 No credentials are required. A nonzero exit means a check failed.
+
+## First-customer pipeline
+
+`runtime.pipeline` runs one paid equipment-records job through named roles:
+
+| Step | Role | Owner approval |
+|---|---|---|
+| qualify | leads | |
+| offer | offer-builder | yes |
+| acceptance | sales | |
+| intake | project-planner | |
+| register | delivery | |
+| qa | qa | |
+| invoice | finance | yes |
+| payment | finance | |
+| release | delivery | yes |
+| delivery | delivery | |
+| reconcile | finance | |
+| followup | customer-success | |
+
+`ai-manager` opens, corrects and closes jobs. If the approved offer says
+`before_work`, invoice and payment come before intake.
+
+Rehearse a whole fictional job, with no network or credentials:
+
+~~~sh
+python3 -m runtime.rehearsal
+~~~
+
+For a real job, the owner first grants each role its capabilities, listed in
+`roles.json`. The router then says who acts next and what input they need:
+
+~~~sh
+python3 -m runtime.pipeline grant ai-manager opportunity.manage
+python3 -m runtime.pipeline open JOB_ID THREAD_ID 'Business name' --sent-ref SENT_MESSAGE_ID
+python3 -m runtime.pipeline worklist
+python3 -m runtime.pipeline run JOB_ID qualify leads --data qualify.json
+python3 -m runtime.pipeline approve JOB_ID offer EXACT_DIGEST
+~~~
+
+What it enforces:
+
+- Each step runs only in order, by its own role, with a granted capability.
+- An approval covers one exact draft. Changing an earlier step makes it stale.
+- One receipt proves one event. An outreach message can't count as a reply.
+- Fictional and real evidence can't mix, and fictional money is never revenue.
+- Payment must equal the approved invoice. Delivery must match the approved
+  recipient and the exact package that passed QA.
+- Unknown values are listed, not guessed. Values that look like passwords or
+  entry codes are withheld. This is a pattern check, so review the files too.
+
+Limits: it doesn't send mail, issue invoices, charge cards or call a model.
+It records receipt IDs that a person or an authorized tool supplies, and can't
+confirm them with the provider. Source files must be CSV. Anyone with access to
+the host account can approve, so run it only as the owner. The ledger check
+detects edits, but not a rewrite of the whole file.
+
+Customer files and the database stay under `~/.local/state/agency-worker`.
+**Never commit them: this repository is public.**
