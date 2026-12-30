@@ -191,8 +191,15 @@ def _content(node, strings, formats, late):
         return Unreadable("Excel keeps only the first 15 digits of a number")
     if set(literal) == {"0"} and len(literal) > 1 and number >= 0 and number == int(number):
         return f"{int(number):0{len(literal)}d}"
-    if not re.search(r'["\\]', literal) and (bare in ("General", "@") or re.fullmatch(r"[#,?]*0?(\.[0#?]+)?", bare)):
+    if literal in ("General", "@"):
         return f"{int(number)}" if number == int(number) else f"{number:.15g}"
+    parts = code.count(";") + 1
+    if not re.search(r'["\\]', literal) and not (number < 0 and parts > 1) and not (number == 0 and parts > 2):
+        head, _, decimals = bare.partition(".")
+        if head in ("0", "#,##0") and not decimals.strip("0") and not bare.endswith("."):
+            text = f"{number:,.{len(decimals)}f}"
+            if float(text.replace(",", "")) == number:
+                return text if head == "#,##0" else text.replace(",", "")
     return Unreadable("number uses a special display format")
 
 
@@ -221,8 +228,9 @@ def _calendar(raw, kind, bare, late):
 BUILTIN = {1: "0", 2: "0.00", 3: "#,##0", 4: "#,##0.00", 5: '"$"#,##0', 6: '"$"#,##0', 7: '"$"#,##0.00',
            8: '"$"#,##0.00', 9: "0%", 10: "0.00%", 11: "0.00E+00", 12: "# ?/?", 13: "# ??/??", 14: "mm-dd-yy",
            15: "d-mmm-yy", 16: "d-mmm", 17: "mmm-yy", 18: "h:mm AM/PM", 19: "h:mm:ss AM/PM", 20: "h:mm",
-           21: "h:mm:ss", 22: "m/d/yy h:mm", 37: "#,##0_)", 38: "#,##0_)", 39: "#,##0.00_)", 40: "#,##0.00_)",
-           41: "_(* #,##0_)", 42: '_("$"* #,##0_)', 43: "_(* #,##0.00_)", 44: '_("$"* #,##0.00_)',
+           21: "h:mm:ss", 22: "m/d/yy h:mm", 37: "#,##0_);(#,##0)", 38: "#,##0_);(#,##0)",
+           39: "#,##0.00_);(#,##0.00)", 40: "#,##0.00_);(#,##0.00)", 41: '_(* #,##0_);_(* (#,##0);_(* "-"_)',
+           42: '_("$"* #,##0_)', 43: '_(* #,##0.00_);_(* (#,##0.00);_(* "-"_)', 44: '_("$"* #,##0.00_)',
            45: "mm:ss", 46: "[h]:mm:ss", 47: "mmss.0", 48: "##0.0E+0", 49: "@"}
 
 

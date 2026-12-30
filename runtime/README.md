@@ -153,7 +153,7 @@ Python 3.11 or newer; CSV needs neither.
 
 The register says `UNKNOWN`, and the missing-information list says why, when a
 value can't be read for certain. Examples are formulas with no saved result,
-Excel errors, special number formats, merged cells, text that runs over a cell
+Excel errors, number formats that hide part of a value, merged cells, text that runs over a cell
 border, and serial numbers or dates that wrap onto a second line. Hidden sheets,
 scanned pages, tables without ruled lines and text outside a table are listed
 too, not read. A file set with no readable table at all is refused. Comments,

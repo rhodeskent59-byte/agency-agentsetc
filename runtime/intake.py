@@ -126,20 +126,28 @@ def _cell(cell, formula):
         return str(value).upper()
     shown = re.sub(r'"[^"]*"|\\.|\[[^\]]*\]|_.|\*.', "", cell.number_format.split(";")[0])
     if isinstance(value, (int, float)):
-        return _number(value, cell.number_format.split(";")[0], shown)
+        return _number(value, cell.number_format.split(";"), shown)
     if isinstance(value, date):
         return _date(value, shown.lower())
     return Unreadable("a time without a date")
 
 
-def _number(value, original, shown):
+def _number(value, sections, shown):
+    """The number as the sheet displays it, or Unreadable when that can't be reproduced for certain."""
+    original = sections[0]
     if abs(value) >= 1e15:
         return Unreadable("Excel keeps only the first 15 digits of a number")
     whole = float(value).is_integer()
     if re.fullmatch("00+", original) and whole and value >= 0:
         return str(int(value)).zfill(len(original))
-    if '"' not in original and "\\" not in original and re.fullmatch(r"General|@|[#,?]*0?(\.[0#?]+)?", shown):
+    if shown in ("General", "@") and original == shown:
         return str(int(value)) if whole else format(value, ".15g")
+    other_section = value < 0 and len(sections) > 1 or value == 0 and len(sections) > 2
+    plain = re.fullmatch(r"(#,##)?0(?:\.(0+))?", shown)
+    if plain and '"' not in original and "\\" not in original and not other_section:
+        places = len(plain[2] or "")
+        if round(value, places) == value:  # otherwise the sheet shows a rounded number
+            return format(value, f"{',' if plain[1] else ''}.{places}f")
     return Unreadable("number uses a special display format")
 
 

@@ -124,6 +124,19 @@ class ExcelTests(IntakeCase):
         self.assertRow(reg[0], ["T-01", "Pump 1", "2.5", "Fictional Make", "450", "00123", "2020-01-02", "2026-06", "ok"])
         self.assertEqual(gaps, [])
 
+    def test_formatted_numbers_match_the_screen_or_are_unreadable(self):
+        for value, fmt, expected in [(12, "0.00", "12.00"), (12.5, "0.00", "12.50"), (12.345, "0.00", None),
+                                     (5.4, "0", None), (1234, "#,##0", "1,234"), (-5, "0;(0)", None),
+                                     (0, '0;-0;"none"', None), (0, "#,###", None), (12.345, "General", "12.345"),
+                                     (5, "#,##0_);(#,##0)", "5"), (0, '_(* #,##0_);_(* \\(#,##0\\);_(* "-"_);_(@_)', None)]:
+            def edit(wb, ws):
+                ws["E2"] = value
+                ws["E2"].number_format = fmt
+            with self.subTest(value=value, fmt=fmt):
+                reg, gaps = self.build(workbook(self.dir / "a.xlsx", edit=edit))
+                self.assertEqual(reg[0]["model"], expected or records.UNKNOWN)
+                self.assertEqual(len(gaps), 0 if expected else 1)
+
     def test_1904_dates(self):
         def edit(wb, ws):
             wb.epoch = datetime(1904, 1, 1)
