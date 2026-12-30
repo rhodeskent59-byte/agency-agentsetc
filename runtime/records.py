@@ -1,7 +1,7 @@
 """Equipment-records deliverables: build a register from permitted CSV files, then check it.
 
-build() and check() share the column-name table but no parsing or mapping logic. check()
-re-reads the preserved originals, so a mistake in build() is not repeated in its own review.
+build() and check() share the column-name, placeholder and sensitive-pattern tables but no parsing
+or mapping logic. check() re-reads the preserved originals, so a mistake in build() is not repeated in its own review.
 """
 import csv
 import hashlib
@@ -30,8 +30,10 @@ ALIASES = {
     "last_service": ("last service", "last serviced", "last service date", "service date"),
     "notes": ("notes", "comments", "remarks"),
 }
-SECRET_HEADER = re.compile(r"passw|passcode|credential|login|user ?name|\bpin\b|(access|gate|door|alarm|lockbox|entry) ?code", re.I)
-SECRET_VALUE = re.compile(r"passw(or)?d|passcode|\bpin\b\W*\d|(access|gate|door|alarm|lockbox|entry)\s*code", re.I)
+PLACEHOLDERS = frozenset(("unknown", "n/a", "na", "none", "tbd", "tba", "?", "-", "--"))
+_CODE = r"(access|gate|door|alarm|lockbox|entry|keypad|security)[\s_-]*code"
+SECRET_HEADER = re.compile(r"passw|passcode|\bpwd\b|credential|login|user[\s_-]*name|\bpin\b|" + _CODE, re.I)
+SECRET_VALUE = re.compile(r"passw(or)?d|passcode|\bpwd\b|\bpin\b\W*(is\W*)?\d|" + _CODE, re.I)
 
 
 class BadSource(Exception):
@@ -76,6 +78,8 @@ def build(sources, title):
                 gap("", raw, "column not placed in register; kept in original", path.name)
             else:
                 mapping[field] = i
+        if not mapping:  # a missing header row or another delimiter would silently lose every value
+            raise BadSource(f"{path.name}: no recognised column headings; use a comma-separated file with a header row")
         for line, row in rows:
             if len(row) != len(head):
                 raise BadSource(f"{path.name} row {line}: column count differs from header")
@@ -91,6 +95,9 @@ def build(sources, title):
                     value = UNKNOWN
                     if f in REQUIRED:
                         gap(aid, f, "missing", where)
+                elif value.strip().lower() in PLACEHOLDERS:
+                    if f in REQUIRED:
+                        gap(aid, f, "placeholder in source; confirm with customer", where)
                 elif f in ("tag", "serial"):
                     first = seen.setdefault((f, value.strip().lower()), aid)
                     if first != aid:
@@ -113,7 +120,7 @@ def _csv(columns, rows):
 
 
 def _pages(title, assets, gaps):
-    lines = [title, f"{len(assets)} assets, {len(gaps)} items to confirm",
+    lines = [*textwrap.wrap(title, 92), f"{len(assets)} assets, {len(gaps)} items to confirm",
              "Compiled only from records the customer supplied. No inspection, diagnosis or certification.", ""]
     for a in assets:
         lines.append(f"{a['asset_id']}  (source: {a['source_file']} row {a['source_row']})")
@@ -182,6 +189,8 @@ def check(sources, package):
                 unknown_ok &= (r["asset_id"], field) in flagged
             else:
                 faithful &= r[field] == source
+                if field != "notes" and source.strip().lower() in PLACEHOLDERS:
+                    unknown_ok &= (r["asset_id"], field) in flagged
     for name, heads in columns.items():
         for field in FIELDS:
             extra = [h for h in heads if re.sub(r"[\s_.]+", " ", h).strip().lower() in ALIASES[field]][1:]

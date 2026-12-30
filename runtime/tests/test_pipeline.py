@@ -281,6 +281,39 @@ class RecordsTests(unittest.TestCase):
         self.assertEqual(rows[1]["source_file"], "b.csv")
         self.assertTrue(all(records.check([a, b], package).values()))
 
+    def test_entry_codes_withheld_however_they_are_written(self):
+        for note in ("gate-code 1234", "door_code: 1234", "keypad code 1234", "PIN is 4321", "pwd: example"):
+            p = self.dir / "n.csv"
+            p.write_text(f"Name,Notes\nPump,{note}\n")
+            with self.subTest(note):
+                package = records.build([p], "t")
+                self.assertNotIn(note.encode(), b"".join(package.values()))
+                self.assertTrue(all(records.check([p], package).values()))
+                leaked = {**package, "register.csv": package["register.csv"].replace(b"QUARANTINED", note.encode())}
+                self.assertFalse(records.check([p], leaked)["no_sensitive_values"])
+
+    def test_file_without_recognised_headings_refused(self):
+        for i, content in enumerate(["T-1,Pump,Room 1\nT-2,Fan,Room 2\n", "Tag;Name\nT-1;Pump\n"]):
+            p = self.dir / f"h{i}.csv"
+            p.write_text(content)
+            with self.subTest(i), self.assertRaisesRegex(records.BadSource, "no recognised column headings"):
+                records.build([p], "t")
+
+    def test_placeholder_values_are_listed_not_treated_as_known_or_duplicate(self):
+        p = self.dir / "u.csv"
+        p.write_text("Name,Serial\nPump,Unknown\nFan,N/A\nFan 2,n/a\n")
+        package = records.build([p], "t")
+        self.assertEqual([r["serial"] for r in self.rows(package, "register.csv")], ["Unknown", "N/A", "n/a"])
+        issues = [g["issue"] for g in self.rows(package, "missing-information.csv") if g["field"] == "serial"]
+        self.assertEqual(issues, ["placeholder in source; confirm with customer"] * 3)
+        self.assertTrue(all(records.check([p], package).values()))
+        cut = b"".join(l for l in package["missing-information.csv"].splitlines(True) if b"AST-002,serial" not in l)
+        self.assertFalse(records.check([p], {**package, "missing-information.csv": cut})["unknowns_listed"])
+
+    def test_long_title_wraps_inside_the_pdf_page(self):
+        pdf = records.build([self.source], "Pilot: " + "customer " * 20 + "property " * 20)["handoff.pdf"]
+        self.assertLessEqual(max(len(l) for l in pdf.split(b"\n") if l.endswith(b"Tj T*")), 92 + len(b"() Tj T*") + 8)
+
     def test_bad_files_refused(self):
         for i, content in enumerate([b"", b"Name\n", b"\xff\xfe", b"Name,Model\nPump\n",
                                      b"Name\n" + b"Pump\n" * 21]):

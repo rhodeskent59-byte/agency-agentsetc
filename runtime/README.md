@@ -123,7 +123,7 @@ For a real job, the owner first grants each role its capabilities, listed in
 python3 -m runtime.pipeline grant ai-manager opportunity.manage
 python3 -m runtime.pipeline open JOB_ID THREAD_ID 'Business name' --sent-ref SENT_MESSAGE_ID
 python3 -m runtime.pipeline worklist
-python3 -m runtime.pipeline run JOB_ID qualify leads --data qualify.json
+python3 -m runtime.pipeline run JOB_ID qualify leads --data ~/.local/state/agency-worker/qualify.json
 python3 -m runtime.pipeline approve JOB_ID offer EXACT_DIGEST
 ~~~
 
@@ -140,9 +140,12 @@ What it enforces:
 
 Limits: it doesn't send mail, issue invoices, charge cards or call a model.
 It records receipt IDs that a person or an authorized tool supplies, and can't
-confirm them with the provider. Source files must be CSV. Anyone with access to
+confirm them with the provider. Source files must be comma-separated, UTF-8 CSV
+with a header row. Anyone with access to
 the host account can approve, so run it only as the owner. The ledger check
-detects edits, but not a rewrite of the whole file.
+detects edits to recorded history. It doesn't detect removal of the newest
+entries, edits to other tables, or a rewrite of the whole file.
 
-Customer files and the database stay under `~/.local/state/agency-worker`.
+Customer files and the database stay under `~/.local/state/agency-worker`. Keep
+the JSON input files there too, not in this checkout.
 **Never commit them: this repository is public.**
