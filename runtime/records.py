@@ -119,26 +119,33 @@ def _csv(columns, rows):
     return out.getvalue().encode()
 
 
+def _shown(text):
+    """The text as the PDF font can show it; characters it lacks become escapes."""
+    return "".join(c if c.isprintable() else " " for c in text).encode("cp1252", "backslashreplace").decode("cp1252")
+
+
+def _wrap(text, first="", rest="    "):
+    return textwrap.wrap(_shown(text), 92, initial_indent=first, subsequent_indent=rest)
+
+
 def _pages(title, assets, gaps):
-    lines = [*textwrap.wrap(title, 92), f"{len(assets)} assets, {len(gaps)} items to confirm",
+    lines = [*_wrap(title), f"{len(assets)} assets, {len(gaps)} items to confirm",
              "Compiled only from records the customer supplied. No inspection, diagnosis or certification.", ""]
     for a in assets:
-        lines.append(f"{a['asset_id']}  (source: {a['source_file']} row {a['source_row']})")
+        lines += _wrap(f"{a['asset_id']}  (source: {a['source_file']} row {a['source_row']})")
         for f in FIELDS:
-            lines += textwrap.wrap(f"{f}: {a[f]}", 92, initial_indent="  ", subsequent_indent="    ")
+            lines += _wrap(f"{f}: {a[f]}", "  ")
         lines.append("")
     lines.append("MISSING OR UNCONFIRMED INFORMATION")
     for g in gaps:
-        lines += textwrap.wrap(f"{g['asset_id'] or 'FILE'} | {g['field']} | {g['issue']} | {g['source']}",
-                               92, subsequent_indent="    ")
+        lines += _wrap(f"{g['asset_id'] or 'FILE'} | {g['field']} | {g['issue']} | {g['source']}")
     return [lines[i:i + 60] for i in range(0, len(lines), 60)]
 
 
 def _pdf(pages):
-    """Minimal text PDF. Characters the built-in font lacks appear as escapes; the CSV stays exact."""
+    """Minimal text PDF of lines already passed through _shown(); the CSV stays exact."""
     def text(s):
-        b = "".join(c if c.isprintable() else " " for c in s).encode("cp1252", "backslashreplace")
-        return b.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+        return s.encode("cp1252").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
     kids = " ".join(f"{4 + 2 * i} 0 R" for i in range(len(pages)))
     objects = [b"<< /Type /Catalog /Pages 2 0 R >>",
                f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode(),
@@ -185,7 +192,7 @@ def check(sources, package):
             source = by_head[names[0]] if names and names[0] in by_head else ""
             if r[field] == UNKNOWN and not source.strip():
                 unknown_ok &= field == "notes" or (r["asset_id"], field) in flagged
-            elif r[field] == QUARANTINED:
+            elif r[field] == QUARANTINED and SECRET_VALUE.search(source):
                 unknown_ok &= (r["asset_id"], field) in flagged
             else:
                 faithful &= r[field] == source

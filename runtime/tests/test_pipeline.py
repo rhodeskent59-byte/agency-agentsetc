@@ -314,6 +314,26 @@ class RecordsTests(unittest.TestCase):
         pdf = records.build([self.source], "Pilot: " + "customer " * 20 + "property " * 20)["handoff.pdf"]
         self.assertLessEqual(max(len(l) for l in pdf.split(b"\n") if l.endswith(b"Tj T*")), 92 + len(b"() Tj T*") + 8)
 
+    def test_source_text_that_equals_the_withheld_marker_passes_review(self):
+        p = self.dir / "q.csv"
+        p.write_text("Name,Notes\nPump,QUARANTINED\nFan,door code 0000\n")
+        package = records.build([p], "t")
+        self.assertTrue(all(records.check([p], package).values()))
+        hidden = {**package, "register.csv": package["register.csv"].replace(b"Pump", b"QUARANTINED")}
+        self.assertFalse(records.check([p], hidden)["values_match_originals"])
+        gaps = package["missing-information.csv"].replace(b"AST-002,notes", b"AST-002,model")
+        self.assertFalse(records.check([p], {**package, "missing-information.csv": gaps})["unknowns_listed"])
+
+    def test_unsupported_characters_and_long_file_names_stay_inside_the_pdf_page(self):
+        p = self.dir / ("long-name-" * 12 + ".csv")
+        p.write_text("Name,Notes\nPump," + "\u6c34" * 90 + "\n", encoding="utf-8")
+        package = records.build([p], "t")
+        shown = [l[1:-len(b") Tj T*")].replace(b"\\\\", b"\\").replace(b"\\(", b"(").replace(b"\\)", b")")
+                 for l in package["handoff.pdf"].split(b"\n") if l.endswith(b") Tj T*")]
+        self.assertLessEqual(max(map(len, shown)), 92)
+        self.assertEqual("".join(l.decode("cp1252").strip() for l in shown).count("\\u6c34"), 90)
+        self.assertTrue(all(records.check([p], package).values()))
+
     def test_bad_files_refused(self):
         for i, content in enumerate([b"", b"Name\n", b"\xff\xfe", b"Name,Model\nPump\n",
                                      b"Name\n" + b"Pump\n" * 21]):
