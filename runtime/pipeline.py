@@ -265,6 +265,8 @@ class Pipeline(Queue):
             self.payment_decided(c, opp)
             if self.held(c, opp) and not self.was_delivered(c, opp):
                 raise Rejected("The customer has paid and has no delivery; record a refund before closing")
+            if self.was_delivered(c, opp) and not self.satisfied(c, opp, "payment"):
+                raise Rejected("The customer has the files and still owes payment; closing would drop the debt from view")
             reason = text(reason, "reason")
             self.receipt(c, opp, "closed", self.ref(ref, o["fictional"]))
             c.execute("UPDATE opportunities SET closed=? WHERE id=?", (reason, opp))
@@ -406,6 +408,10 @@ class Pipeline(Queue):
     def next_kind(self, c, opp):
         return next((k for k in ORDERS[self.terms(c, opp)] if not self.satisfied(c, opp, k)), None)
 
+    def can_pay(self, c, opp):
+        """A customer may pay any time after the invoice goes out, for example during a correction."""
+        return self.satisfied(c, opp, "invoice_sent") and not self.satisfied(c, opp, "payment")
+
     def nothing_due(self, c, opp, kind):
         return kind == "payment" and self.satisfied(c, opp, "invoice") and self.output(c, opp, "invoice")["amount_cents"] == 0
 
@@ -426,6 +432,9 @@ class Pipeline(Queue):
             waiting = refund["state"] == "pending_owner"
             envelope["refund"] = {**refund["body"]["output"], "status": "awaiting_owner" if waiting else "approved_not_sent",
                                   **({"approve_digest": refund["digest"]} if waiting else {})}
+        paid = self.latest(c, opp, "payment")
+        if envelope.get("step") != "payment" and paid and paid["state"] == "pending_owner" and self.fresh(c, opp, paid):
+            envelope["payment"] = {**paid["body"]["output"], "status": "awaiting_owner", "approve_digest": paid["digest"]}
         return envelope
 
     def _next(self, c, opp):
@@ -487,7 +496,7 @@ class Pipeline(Queue):
             self.allowed(c, role, capability)
             if kind in STEPS:
                 expected = self.next_kind(c, opp)
-                if kind != expected:
+                if kind != expected and not (kind == "payment" and self.can_pay(c, opp)):
                     raise Rejected(f"Next step is {expected or 'none'}, not {kind}")
             elif not all(self.satisfied(c, opp, d) for d in self.needs(c, opp, kind)):
                 raise Rejected("There is no approved refund to record")

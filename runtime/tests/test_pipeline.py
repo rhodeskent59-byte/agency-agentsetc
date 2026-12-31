@@ -184,6 +184,28 @@ class PipelineTests(unittest.TestCase):
         self.pay("FICTION-payment", 9900)  # the same receipt can be recorded once it is real
         self.assertEqual((self.q.unpaid(), self.q.summary()["fictional"]["collected_cents"]), ([], 9900))
 
+    def test_delivered_job_cannot_be_closed_while_money_is_owed(self):
+        advance(self.q, self.data, until="followup")
+        self.refuse("still owes", self.q.close, OPP, "Went quiet", "FICTION-quiet")
+        self.assertEqual(len(self.q.unpaid()), 1)
+
+    def test_payment_during_a_correction_is_recorded_at_once(self):
+        advance(self.q, self.data, until="followup")
+        self.q.correct(OPP, "Wrong room")
+        r = self.run_step("payment")
+        self.assertEqual(r["state"], "pending_owner")
+        e = self.q.route(OPP)
+        self.assertEqual((e["step"], e["payment"]["approve_digest"]), ("intake", r["digest"]))
+        self.assertEqual(len(self.q.unpaid()), 1)
+        self.q.decide(OPP, "payment", r["digest"], True)
+        e = self.q.route(OPP)
+        self.assertEqual((e["step"], "payment" in e, self.q.unpaid()), ("intake", False, []))
+        self.refuse("Next step is intake", self.run_step, "payment")
+        self.data["delivery"] = {**self.data["delivery"], "delivery_ref": "FICTION-delivery-corrected"}
+        advance(self.q, self.data)
+        self.assertEqual(self.q.route(OPP)["status"], "complete")
+        self.assertTrue(self.q.verify_ledger())
+
     def test_missing_seller_details_block_the_invoice_but_not_delivery(self):
         with self.q.tx() as c:
             c.execute("DELETE FROM settings")
