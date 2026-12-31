@@ -7,9 +7,11 @@ categories. It doesn't install or execute repository prompts or scripts.
 
 ## Start locally without a key
 
-On a Linux or macOS computer with Python 3.10 or newer, from the repo root:
+On a Linux or macOS computer with Python 3.11 or newer, from the repo root:
 
 ~~~sh
+python3 -m venv .venv && . .venv/bin/activate
+python3 -m pip install -r runtime/requirements.txt
 python3 -m unittest discover -s runtime/tests -v
 python3 -m runtime.worker submit example-01 sales-draft 'Fictional equipment records pilot'
 python3 -m runtime.worker show example-01
@@ -188,11 +190,35 @@ Nothing here connects to Square. For each job, by hand:
 - Text that a spreadsheet would run as a formula gets a leading apostrophe in
   the CSV files.
 
+### Customer files
+
+Intake accepts CSV, Excel (`.xlsx`, `.xlsm`) and PDF, up to 1 MB each, and one
+job can mix them. Excel and PDF need `runtime/requirements.txt` and
+Python 3.11 or newer; CSV needs neither.
+
+- **Excel**: reads every visible sheet that has a row with known column names.
+  The register's `source_row` looks like `Equipment!5`.
+- **PDF**: reads tables with ruled cells and typed text, including tables that
+  continue on the next page. `source_row` looks like `page 1 table 1 row 5`.
+
+The register says `UNKNOWN`, and the missing-information list says why, when a
+value can't be read for certain. Examples are formulas with no saved result,
+Excel errors, number formats that hide part of a value, merged cells, text that runs over a cell
+border, and serial numbers or dates that wrap onto a second line. Hidden sheets,
+scanned pages, tables without ruled lines and text outside a table are listed
+too, not read. A file set with no readable table at all is refused. Comments,
+drawings and pictures inside Excel files aren't read or listed.
+
+QA reads the original again with different code (`originals.py`), so a reading
+mistake shows up as a difference. If QA keeps failing on a PDF, the two readings
+disagree: ask the customer for a spreadsheet.
+
 ### Limits
 
 It doesn't send mail, charge cards or call a model. It records receipt IDs that
 a person or an authorized tool supplies, and can't confirm them with the
-provider. Source files must be comma-separated, UTF-8 CSV with a header row.
+provider. CSV files must be comma-separated UTF-8 with a
+header row. Old `.xls` and password-protected files must be saved again first.
 Anyone with access to the host account can approve, so run it only as the owner.
 
 `verify` replays the ledger and compares it with every job and step. Removing the
