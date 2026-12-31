@@ -150,7 +150,8 @@ Record later messages you send with `sent JOB_ID MESSAGE_ID`.
   has no confirmed payment, and marks the overdue ones.
 - An invoice stays unpaid until `payment` is recorded **and** the owner approves
   it. The approval lists what to look for at the payment provider. A rejected
-  payment counts for nothing.
+  payment counts for nothing. It can be recorded any time after the invoice is
+  sent, even while a correction is under way.
 - To refund, run `refund` as `finance` with `amount_cents` and `reason`, approve
   it, send the refund at the provider, then run `refund_sent` with its receipt.
   Record a lost dispute the same way.
@@ -158,7 +159,8 @@ Record later messages you send with `sent JOB_ID MESSAGE_ID`.
   or scope. It needs a new approved offer and a new acceptance. Money already
   paid counts towards the new price, and any excess must be refunded first.
 - A job the customer has paid for but not received can't be closed until the
-  money is refunded.
+  money is refunded. A job with files delivered and payment still owed can't be
+  closed either, so the debt stays on the `unpaid` list.
 
 ### Square checklist for the owner
 
