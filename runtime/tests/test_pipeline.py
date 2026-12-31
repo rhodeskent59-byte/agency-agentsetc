@@ -42,17 +42,17 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(self.q.route(OPP)["status"], "complete")
         self.assertEqual([t[1] for t in trail if t[0] == "owner"], ["invoice", "release"])
         actors = {h["actor"] for h in self.q.history(OPP)}
-        self.assertEqual(actors, set(ROLES) | {"owner"})
+        self.assertEqual(actors, {spec[0] for spec in STEPS.values()} | {"ai-manager", "owner"})
         self.assertTrue(self.q.verify_ledger())
 
     def test_handoff_names_owner_objective_and_evidence(self):
         handoff = self.run_step("qualify")["handoff"]
-        self.assertEqual((handoff["role"], handoff["step"], handoff["seat"]), ("offer-builder", "offer", "offer-builder"))
+        self.assertEqual((handoff["role"], handoff["step"]), ("offer-builder", "offer"))
         self.assertTrue(handoff["owner_approval_required"])
         self.assertEqual(set(handoff["evidence"]), {"qualify"})
 
     def test_wrong_role_wrong_order_and_extra_fields_refused(self):
-        self.refuse("belongs to leads", self.q.run, OPP, "qualify", "sales", self.data["qualify"])
+        self.refuse("belongs to lead-scorer", self.q.run, OPP, "qualify", "closer", self.data["qualify"])
         self.refuse("Next step is qualify", self.run_step, "offer")
         self.refuse("accepts only", lambda: self.run_step("qualify", send_email=True))
 
@@ -63,10 +63,10 @@ class PipelineTests(unittest.TestCase):
                 self.assertLess(list(STEPS).index(need), list(STEPS).index(kind))
 
     def test_capabilities_need_owner_grant_and_external_ones_do_not_exist(self):
-        self.q.grant("leads", "lead.qualify", OWNER, False)
+        self.q.grant("lead-scorer", "lead.qualify", OWNER, False)
         self.assertEqual(self.q.route(OPP)["status"], "blocked")
         self.refuse("not granted", self.run_step, "qualify")
-        self.refuse("no such capability", self.q.grant, "sales", "email.send", OWNER)
+        self.refuse("no such capability", self.q.grant, "closer", "email.send", OWNER)
 
     def test_concurrent_runs_record_once(self):
         gate, results = threading.Barrier(2), []
@@ -100,7 +100,7 @@ class PipelineTests(unittest.TestCase):
     def test_fictional_and_real_evidence_cannot_mix(self):
         self.refuse("Fictional", lambda: self.run_step("qualify", reply_ref="real-message-id"))
         self.q.open("real-1", "thread-abc", "A business")
-        self.refuse("Fictional", self.q.run, "real-1", "qualify", "leads", self.data["qualify"])
+        self.refuse("Fictional", self.q.run, "real-1", "qualify", "lead-scorer", self.data["qualify"])
         advance(self.q, self.data)
         s = self.q.summary()
         self.assertEqual((s["fictional"]["collected_cents"], s["real"]["collected_cents"]), (9900, 0))
@@ -215,15 +215,14 @@ class PipelineTests(unittest.TestCase):
         self.refuse("only CSV and Excel", lambda: self.run_step("intake", files=[str(photo)]))
         self.refuse("missing", lambda: self.run_step("intake", files=[str(self.dir / "no.csv")]))
 
-    # Owner identity and seats
+    # Owner identity
 
     def test_agents_cannot_approve_grant_or_replace_the_owner(self):
         self.run_step("qualify")
         r = self.run_step("offer")
         for wrong in ("", None, "guess guess guess"):
             self.refuse("passphrase", self.q.decide, OPP, "offer", r["digest"], True, wrong)
-            self.refuse("passphrase", self.q.grant, "sales", "acceptance.record", wrong)
-            self.refuse("passphrase", self.q.assign, "sales", "seat-1", wrong)
+            self.refuse("passphrase", self.q.grant, "closer", "acceptance.record", wrong)
         self.refuse("already set", self.q.set_owner, "another passphrase")
         self.assertEqual(self.q.route(OPP)["status"], "awaiting_owner")
         self.assertNotIn(OWNER.encode(), self.q.path.read_bytes())
@@ -233,14 +232,8 @@ class PipelineTests(unittest.TestCase):
 
     def test_no_owner_means_no_approval(self):
         q = Pipeline(self.dir / "new.sqlite")
-        self.refuse("not set", q.grant, "leads", "lead.qualify", "anything at all")
+        self.refuse("not set", q.grant, "lead-scorer", "lead.qualify", "anything at all")
         self.refuse("at least 10", q.set_owner, "short")
-
-    def test_seat_assignment_reaches_handoffs_and_stays_unique(self):
-        self.q.assign("leads", "existing-seat-7", OWNER)
-        self.assertEqual(self.q.route(OPP)["seat"], "existing-seat-7")
-        self.refuse("already holds", self.q.assign, "sales", "existing-seat-7", OWNER)
-        self.refuse("already holds", self.q.assign, "sales", "offer-builder", OWNER)
 
     def test_offer_and_invoice_text_state_the_approved_terms(self):
         advance(self.q, self.data, until="payment")
@@ -259,6 +252,35 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual((kept / "records.xlsx").read_bytes(), book.read_bytes())
         self.assertIn(b"AST-002,records.xlsx.csv,3,", (self.folder() / "register.csv").read_bytes())
 
+    def test_handoffs_carry_approved_text_and_package(self):
+        advance(self.q, self.data, until="acceptance")
+        self.assertIn("$99.00", self.q.route(OPP)["approved_materials"]["text"])
+        advance(self.q, self.data, until="payment")
+        self.assertIn("INV-", self.q.route(OPP)["approved_materials"]["text"])
+        advance(self.q, self.data, until="release")
+        self.assertNotIn("approved_materials", self.run_step("release")["handoff"])
+        advance(self.q, self.data, until="delivery")
+        found = self.q.route(OPP)["approved_materials"]
+        self.assertEqual(found["recipient"], "fictional manager")
+        self.assertTrue(all(Path(f).is_file() for f in found["files"]))
+
+    def test_step_result_shows_when_it_is_stale(self):
+        advance(self.q, self.data, until="acceptance")
+        self.assertTrue(self.q.show(OPP, "offer")["current"])
+        self.q.correct(OPP, "Buyer changed the count")
+        self.assertFalse(self.q.show(OPP, "offer")["current"])
+
+    def test_backup_restores_a_job_midway(self):
+        advance(self.q, self.data, until="qa")
+        self.q.backup(self.dir / "copy")
+        with self.assertRaises(FileExistsError):
+            self.q.backup(self.dir / "copy")
+        restored = Pipeline(self.dir / "copy" / "p.sqlite")
+        advance(restored, self.data)
+        self.assertEqual(restored.route(OPP)["status"], "complete")
+        self.assertTrue(restored.verify_ledger())
+        self.assertEqual(self.q.route(OPP)["step"], "qa")
+
     # Audit
 
     def test_ledger_edit_is_detected(self):
@@ -272,10 +294,10 @@ class PipelineTests(unittest.TestCase):
         def cli(*a, stdin=None):
             return subprocess.run([sys.executable, "-m", "runtime.pipeline", "--db", str(self.q.path), *a],
                                   text=True, input=stdin, capture_output=True)
-        r = cli("run", OPP, "qualify", "leads", "--data", "-", stdin=json.dumps(self.data["qualify"]))
+        r = cli("run", OPP, "qualify", "lead-scorer", "--data", "-", stdin=json.dumps(self.data["qualify"]))
         self.assertEqual(json.loads(r.stdout)["state"], "done", r.stderr)
         self.assertEqual(json.loads(cli("worklist").stdout)[0]["step"], "offer")
-        self.assertEqual(cli("run", OPP, "offer", "sales").returncode, 2)
+        self.assertEqual(cli("run", OPP, "offer", "closer").returncode, 2)
         self.assertEqual(cli("verify").returncode, 0)
 
 

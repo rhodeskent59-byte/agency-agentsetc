@@ -23,8 +23,9 @@ from runtime import records, spreadsheet
 from runtime.worker import IDENT, Queue, Rejected, packed, stamp
 
 ROLES = json.loads(Path(__file__).with_name("roles.json").read_text())["roles"]
+DEFAULT_DB = "~/.local/state/agency-worker/pipeline.sqlite"
 PRICE_CENTS = 9900
-OWNER_COMMANDS = ("set-owner", "grant", "revoke", "assign", "approve", "reject")
+OWNER_COMMANDS = ("set-owner", "grant", "revoke", "approve", "reject")
 REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{3,199}")
 SCOPE = {
     "service": "Equipment Records Pilot",
@@ -38,34 +39,34 @@ SCOPE = {
 
 # kind: (role, capability, depends on, owner approval, required input, objective)
 STEPS = {
-    "qualify": ("leads", "lead.qualify", (), False,
+    "qualify": ("lead-scorer", "lead.qualify", (), False,
                 ("reply_ref", "reply_kind", "property_ref", "asset_count", "input_format", "decision_maker", "delivery_date"),
                 "Confirm a real buyer reply and the facts needed to quote."),
     "offer": ("offer-builder", "offer.draft", ("qualify",), True, ("payment_due",),
               "Draft the fixed-scope offer for owner approval."),
-    "acceptance": ("sales", "acceptance.record", ("offer",), False,
+    "acceptance": ("closer", "acceptance.record", ("offer",), False,
                    ("offer_sent_ref", "acceptance_ref", "accepted_price_cents"),
                    "Record the approved offer's send receipt and the buyer's written acceptance."),
-    "intake": ("project-planner", "intake.record", ("acceptance",), False,
+    "intake": ("kickoff", "intake.record", ("acceptance",), False,
                ("permission_ref", "permitted_by", "files"),
                "Preserve the permitted source files."),
-    "register": ("delivery", "register.build", ("intake",), False, (),
+    "register": ("project-planner", "register.build", ("intake",), False, (),
                  "Build the register, missing-information list and PDF."),
-    "qa": ("qa", "package.verify", ("register",), False, (),
+    "qa": ("quality-check", "package.verify", ("register",), False, (),
            "Check the package independently against the originals."),
-    "invoice": ("finance", "invoice.draft", ("acceptance",), True, (),
+    "invoice": ("invoice", "invoice.draft", ("acceptance",), True, (),
                 "Draft the invoice for the accepted price."),
-    "payment": ("finance", "payment.record", ("invoice",), False,
+    "payment": ("bank-matching", "payment.record", ("invoice",), False,
                 ("payment_ref", "provider", "amount_cents", "currency"),
                 "Record the provider's receipt for collected funds."),
-    "release": ("delivery", "release.prepare", ("qa", "payment"), True, ("recipient",),
+    "release": ("handoff", "release.prepare", ("qa", "payment"), True, ("recipient",),
                 "Request approval to send this exact package to this recipient."),
-    "delivery": ("delivery", "delivery.record", ("release",), False, ("delivery_ref", "recipient"),
+    "delivery": ("handoff", "delivery.record", ("release",), False, ("delivery_ref", "recipient"),
                  "Record the delivery receipt."),
-    "reconcile": ("finance", "job.reconcile", ("payment", "delivery"), False,
+    "reconcile": ("expenses", "job.reconcile", ("payment", "delivery"), False,
                   ("labor_minutes", "labor_rate_cents", "fee_cents", "other_cost_cents"),
                   "Compare actual cost with collected funds."),
-    "followup": ("customer-success", "followup.draft", ("delivery",), False, (),
+    "followup": ("check-ins", "followup.draft", ("delivery",), False, (),
                  "Draft the feedback request."),
 }
 PAY_FIRST = ("qualify", "offer", "acceptance", "invoice", "payment", "intake", "register", "qa",
@@ -105,7 +106,6 @@ class Pipeline(Queue):
             c.execute("""CREATE TABLE IF NOT EXISTS grants(
                 role TEXT NOT NULL, capability TEXT NOT NULL, PRIMARY KEY(role,capability))""")
             c.execute("CREATE TABLE IF NOT EXISTS owner(one INTEGER PRIMARY KEY CHECK(one=1), salt BLOB, hash BLOB)")
-            c.execute("CREATE TABLE IF NOT EXISTS seats(role TEXT PRIMARY KEY, seat TEXT NOT NULL UNIQUE)")
             c.execute("""CREATE TABLE IF NOT EXISTS ledger(
                 seq INTEGER PRIMARY KEY, opp TEXT, actor TEXT NOT NULL, event TEXT NOT NULL,
                 detail TEXT NOT NULL, occurred TEXT NOT NULL, prev TEXT NOT NULL, hash TEXT NOT NULL)""")
@@ -154,22 +154,6 @@ class Pipeline(Queue):
             row = c.execute("SELECT salt,hash FROM owner").fetchone()
         if not row or not isinstance(passphrase, str) or not hmac.compare_digest(self._stretch(passphrase, row["salt"]), row["hash"]):
             raise Rejected("Owner passphrase is not set or not correct")
-
-    def assign(self, role, seat, passphrase):
-        """Match a role to an ID from the existing roster."""
-        self.owner(passphrase)
-        if role not in ROLES or not IDENT.fullmatch(seat):
-            raise Rejected("Unknown role or invalid seat ID")
-        with self.tx() as c:
-            if any(self.seat(c, other) == seat for other in ROLES if other != role):
-                raise Rejected("That seat already holds another role")
-            c.execute("INSERT INTO seats VALUES(?,?) ON CONFLICT(role) DO UPDATE SET seat=excluded.seat", (role, seat))
-            self.log(c, None, "owner", "seat_assigned", role=role, seat=seat)
-
-    @staticmethod
-    def seat(c, role):
-        row = c.execute("SELECT seat FROM seats WHERE role=?", (role,)).fetchone()
-        return row["seat"] if row else ROLES[role]["seat"]
 
     def grant(self, role, capability, passphrase, allow=True):
         self.owner(passphrase)
@@ -309,10 +293,13 @@ class Pipeline(Queue):
         role, capability, needs, gate, fields, objective = STEPS[kind]
         row = self.latest(c, opp, kind)
         rev = row["rev"] if row else 0
+        materials = self.materials(c, opp, kind)
         envelope = {"task_id": f"{opp}/{kind}/{rev + 1}", "opportunity": opp, "step": kind, "role": role,
-                    "seat": self.seat(c, role), "capability": capability, "objective": objective,
+                    "capability": capability, "objective": objective,
                     "required_input": list(fields), "evidence": self.bound(c, opp, kind),
                     "owner_approval_required": gate, "status": "ready", "next_action": f"{role} runs {kind}"}
+        if materials:
+            envelope["approved_materials"] = materials
         if row and row["state"] == "pending_owner" and self.fresh(c, opp, row):
             envelope.update(task_id=f"{opp}/{kind}/{rev}", status="awaiting_owner", approve_digest=row["digest"],
                             draft=row["body"]["output"], next_action=f"Owner approves or rejects {kind}")
@@ -321,6 +308,39 @@ class Pipeline(Queue):
         elif not c.execute("SELECT 1 FROM grants WHERE role=? AND capability=?", (role, capability)).fetchone():
             envelope.update(status="blocked", next_action=f"Owner grants {capability} to {role}")
         return envelope
+
+    def materials(self, c, opp, kind):
+        """The owner-approved text or package that a person may now send, before this step records it."""
+        if kind in ("acceptance", "payment"):
+            return {"text": self.output(c, opp, "offer" if kind == "acceptance" else "invoice")["message"]}
+        if kind == "delivery":
+            folder = self.files / opp / f"register-{self.output(c, opp, 'register')['revision']}"
+            return {"recipient": self.output(c, opp, "release")["recipient"], "files": [str(folder / n) for n in records.FILES]}
+        return None
+
+    def show(self, opp, kind):
+        """The latest result of one step. current is false once an earlier change has made it stale."""
+        with self.tx(False) as c:
+            if not c.execute("SELECT 1 FROM opportunities WHERE id=?", (opp,)).fetchone():
+                raise Rejected("Unknown opportunity")
+            row = self.latest(c, opp, kind)
+            if row is None:
+                raise Rejected(f"{kind} has not run")
+            return {"step": kind, "role": row["role"], "revision": row["rev"], "state": row["state"],
+                    "current": self.fresh(c, opp, row), "digest": row["digest"], "output": row["body"]["output"]}
+
+    def backup(self, destination):
+        """Copy the database and customer files, as one consistent set, into a new private folder."""
+        target = Path(destination).expanduser()
+        target.mkdir(mode=0o700)  # refuses an existing folder
+        try:
+            with self.tx():  # holds off writers while both parts are copied
+                if self.files.exists():
+                    shutil.copytree(self.files, target / self.files.name)
+                super().backup(target / self.path.name)
+        except BaseException:
+            shutil.rmtree(target)
+            raise
 
     def route(self, opp):
         with self.tx(False) as c:
@@ -479,7 +499,7 @@ class Pipeline(Queue):
         folder = self.folder(o["id"], "register", rev)
         for name, data in package.items():
             self.save(folder / name, data)
-        return "done", {"revision": rev, "package_digest": records.package_digest(package), "folder": str(folder)}
+        return "done", {"revision": rev, "package_digest": records.package_digest(package)}
 
     def package(self, c, opp, expected):
         folder = self.files / opp / f"register-{self.output(c, opp, 'register')['revision']}"
@@ -562,12 +582,11 @@ class Pipeline(Queue):
 def main():
     os.umask(0o077)
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--db", default="~/.local/state/agency-worker/pipeline.sqlite")
+    p.add_argument("--db", default=DEFAULT_DB)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("set-owner")
     for name in ("grant", "revoke"):
-        s = sub.add_parser(name); s.add_argument("role", nargs="+", choices=ROLES)
-    s = sub.add_parser("assign"); s.add_argument("role", choices=ROLES); s.add_argument("seat")
+        s = sub.add_parser(name); s.add_argument("role", nargs="+", choices=ROLES, metavar="ROLE")
     s = sub.add_parser("open"); s.add_argument("opp"); s.add_argument("source_ref"); s.add_argument("business")
     s.add_argument("--sent-ref", action="append", default=[]); s.add_argument("--fictional", action="store_true")
     s = sub.add_parser("run"); s.add_argument("opp"); s.add_argument("step", choices=STEPS); s.add_argument("role")
@@ -578,6 +597,8 @@ def main():
     s = sub.add_parser("close"); s.add_argument("opp"); s.add_argument("reason"); s.add_argument("ref")
     for name in ("route", "history"):
         s = sub.add_parser(name); s.add_argument("opp")
+    s = sub.add_parser("show"); s.add_argument("opp"); s.add_argument("step", choices=STEPS)
+    s = sub.add_parser("backup"); s.add_argument("folder")
     for name in ("worklist", "summary", "verify"):
         sub.add_parser(name)
     a = p.parse_args()
@@ -593,12 +614,13 @@ def main():
             for role in a.role:
                 for capability in ROLES[role]["capabilities"]:
                     q.grant(role, capability, owner, a.cmd == "grant")
-        elif a.cmd == "assign": q.assign(a.role, a.seat, owner)
         elif a.cmd == "open": q.open(a.opp, a.source_ref, a.business, a.sent_ref, a.fictional)
         elif a.cmd == "run": out = q.run(a.opp, a.step, a.role, json.load(a.data) if a.data else {})
         elif a.cmd in ("approve", "reject"): out = q.decide(a.opp, a.step, a.digest, a.cmd == "approve", owner)
         elif a.cmd == "correct": q.correct(a.opp, a.reason)
         elif a.cmd == "close": q.close(a.opp, a.reason, a.ref)
+        elif a.cmd == "show": out = q.show(a.opp, a.step)
+        elif a.cmd == "backup": q.backup(a.folder)
         elif a.cmd == "verify":
             out = {"ledger_intact": q.verify_ledger()}
         else: out = getattr(q, a.cmd)(*([a.opp] if a.cmd in ("route", "history") else []))

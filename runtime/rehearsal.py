@@ -4,7 +4,8 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-from runtime.pipeline import PRICE_CENTS, ROLES, STEPS, Pipeline
+from runtime.desk import ROSTER, Desk, reviewer
+from runtime.pipeline import PRICE_CENTS, ROLES, STEPS
 
 OPP = "fictional-oak-demo"
 OWNER = "rehearsal only passphrase"
@@ -39,7 +40,7 @@ def inputs(source):
 
 
 def start(db, source_name="oak-demo.csv"):
-    q = Pipeline(db)
+    q = Desk(db)
     q.set_owner(OWNER)
     for role, spec in ROLES.items():
         for capability in spec["capabilities"]:
@@ -63,6 +64,23 @@ def advance(q, data, until=None):
     return trail
 
 
+def sample(role):
+    """Placeholder that fits the role's required shape. It tests the route, not the quality of any draft."""
+    fill = {"text": "Fictional text", "list": ["Fictional item"]}
+    return {"unverified": [], **{k: fill.get(v) or ["Fictional item"] * v for k, v in ROSTER[role]["output"].items()}}
+
+
+def desk(q):
+    """Take one task per roster role from assignment to approval receipt."""
+    receipts = []
+    for role in ROSTER:
+        q.assign(f"rehearse-{role}", role, "Fictional rehearsal")
+        mark = q.submit(f"rehearse-{role}", role, sample(role))["digest"]
+        q.review(f"rehearse-{role}", reviewer(role), mark, True, "Shape checked in rehearsal")
+        receipts.append(q.decide_draft(f"rehearse-{role}", mark, True, OWNER))
+    return receipts
+
+
 def main():
     os.umask(0o077)
     with tempfile.TemporaryDirectory() as d:
@@ -71,10 +89,13 @@ def main():
         with q.tx(False) as c:
             checks = q.output(c, OPP, "qa")["checks"]
             economics = q.output(c, OPP, "reconcile")
+        receipts = desk(q)
         passed = (q.route(OPP)["status"] == "complete" and {t[1] for t in trail} == set(STEPS)
+                  and len({r["role"] for r in receipts}) == len(ROSTER) == 60
                   and q.verify_ledger() and q.summary()["real"]["collected_cents"] == 0)
         print(json.dumps({"status": "pass" if passed else "fail", "fixture": "fictional", "external_calls": 0,
-                          "trail": trail, "qa": checks, "illustrative_economics": economics}, indent=2))
+                          "trail": trail, "qa": checks, "illustrative_economics": economics,
+                          "roles_routed": len(receipts)}, indent=2))
     return 0 if passed else 1
 
 

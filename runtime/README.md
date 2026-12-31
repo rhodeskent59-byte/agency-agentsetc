@@ -92,47 +92,51 @@ No credentials are required. A nonzero exit means a check failed.
 
 `runtime.pipeline` runs one paid equipment-records job through named roles:
 
-| Step | Role | Owner approval |
+| Step | Roster role | Owner approval |
 |---|---|---|
-| qualify | leads | |
+| qualify | lead-scorer | |
 | offer | offer-builder | yes |
-| acceptance | sales | |
-| intake | project-planner | |
-| register | delivery | |
-| qa | qa | |
-| invoice | finance | yes |
-| payment | finance | |
-| release | delivery | yes |
-| delivery | delivery | |
-| reconcile | finance | |
-| followup | customer-success | |
+| acceptance | closer | |
+| intake | kickoff | |
+| register | project-planner | |
+| qa | quality-check | |
+| invoice | invoice | yes |
+| payment | bank-matching | |
+| release | handoff | yes |
+| delivery | handoff | |
+| reconcile | expenses | |
+| followup | check-ins | |
 
-`ai-manager` opens, corrects and closes jobs. If the approved offer says
-`before_work`, invoice and payment come before intake.
+These are 10 of the 60 roster roles in `roles.json`. `ai-manager` opens, corrects
+and closes jobs; it coordinates and isn't one of the 60. If the approved offer
+says `before_work`, invoice and payment come before intake.
 
-Rehearse a whole fictional job, with no network or credentials:
+Rehearse a whole fictional job, then one draft task for each of the 60 roles,
+with no network or credentials:
 
 ~~~sh
 python3 -m runtime.rehearsal
 ~~~
 
 For a real job, the owner first sets a passphrase, before any agent uses the
-database. It can be set only once, and granting, revoking, assigning, approving
+database. It can be set only once, and granting, revoking, approving
 and rejecting all ask for it. Never give it to an agent. The owner then grants
 roles their capabilities, listed in `roles.json`. The router says who acts next
 and what input they need:
 
 ~~~sh
 python3 -m runtime.pipeline set-owner
-python3 -m runtime.pipeline grant ai-manager leads offer-builder
+python3 -m runtime.pipeline grant ai-manager lead-scorer offer-builder
 python3 -m runtime.pipeline open JOB_ID THREAD_ID 'Business name' --sent-ref SENT_MESSAGE_ID
 python3 -m runtime.pipeline worklist
-python3 -m runtime.pipeline run JOB_ID qualify leads --data qualify.json
+python3 -m runtime.pipeline run JOB_ID qualify lead-scorer --data qualify.json
 python3 -m runtime.pipeline approve JOB_ID offer EXACT_DIGEST
 ~~~
 
-`assign ROLE SEAT_ID` links a role to its existing roster seat. Offer and
-invoice outputs include plain text to send once the owner has approved them.
+Once the owner approves an offer, invoice or release, `route JOB_ID` shows what a
+person may now send: the text, or the package files and recipient. `show JOB_ID
+STEP` prints any step's latest result. `backup NEW_FOLDER` copies the database
+and customer files together. To restore, pass the copy with `--db`.
 
 Source files can be CSV or Excel `.xlsx`. Excel files are converted to CSV and
 the original is kept beside the copy. A workbook is refused, with the reason,
@@ -157,6 +161,29 @@ confirm them with the provider. The passphrase stops an agent approving through
 these commands. It doesn't stop a program that can write to the database file
 directly, so keep untrusted programs off that account. The ledger check detects
 edits, but not a rewrite of the whole file.
+
+## Draft desk for all 60 roles
+
+`runtime.desk` routes work outside a paid job. `ai-manager` assigns a task, the
+role submits a draft, a different role reviews it, and the owner decides:
+
+~~~sh
+python3 -m runtime.desk roles --department Sales
+python3 -m runtime.desk assign TASK_ID call-brief 'Prepare the first call'
+python3 -m runtime.desk submit TASK_ID call-brief --data draft.json
+python3 -m runtime.desk review TASK_ID approval-desk DIGEST pass 'Claims checked'
+python3 -m runtime.desk approve TASK_ID DIGEST
+python3 -m runtime.desk tasks
+~~~
+
+`quality-check` reviews Delivery, Finance and `approval-desk` drafts;
+`approval-desk` reviews the rest. With `--after OTHER_TASK`, a task waits for that
+draft's approval and then receives it as input.
+
+Each role has its own required fields in `roles.json`, and every draft must list
+its unverified claims. The desk checks the shape, not whether a draft is good:
+that is the reviewer's and owner's job. It doesn't write drafts, call a model,
+send or publish.
 
 Customer files and the database stay under `~/.local/state/agency-worker`.
 **Never commit them: this repository is public.**
