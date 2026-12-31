@@ -24,12 +24,14 @@ def fixture(path, count=20):
 def inputs(source):
     return {
         "qualify": {"reply_ref": "FICTION-reply-1", "reply_kind": "human", "property_ref": "Oak Demo Building A",
-                    "asset_count": 20, "input_format": "spreadsheet", "decision_maker": "Fictional Manager",
+                    "asset_count": 20, "input_format": "csv", "decision_maker": "Fictional Manager",
                     "delivery_date": "2027-01-08"},
-        "offer": {"payment_due": "before_delivery"},
+        "offer": {},
         "acceptance": {"offer_sent_ref": "FICTION-offer-sent", "acceptance_ref": "FICTION-accepted",
                        "accepted_price_cents": PRICE_CENTS},
         "intake": {"permission_ref": "FICTION-accepted", "permitted_by": "Fictional Manager", "files": [str(source)]},
+        "invoice": {"invoice_date": "2027-01-06", "due_date": "2027-01-20"},
+        "invoice_sent": {"invoice_ref": "FICTION-invoice-sent", "sent_on": "2027-01-06"},
         "payment": {"payment_ref": "FICTION-payment", "provider": "none (fictional)", "amount_cents": PRICE_CENTS, "currency": "USD"},
         "release": {"recipient": "fictional manager"},
         "delivery": {"delivery_ref": "FICTION-delivered", "recipient": "fictional manager"},
@@ -42,6 +44,7 @@ def start(db, source_name="oak-demo.csv"):
     for role, spec in ROLES.items():
         for capability in spec["capabilities"]:
             q.grant(role, capability)
+    q.set_seller("Fictional Records Co.", "hello@example.com")
     q.open(OPP, "FICTION-thread-1", "Oak Demo (fictional)", ["FICTION-intro-sent"], fictional=True)
     return q, inputs(fixture(Path(db).parent / source_name))
 

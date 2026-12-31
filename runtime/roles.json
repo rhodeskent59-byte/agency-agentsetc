@@ -8,7 +8,7 @@
     "project-planner": {"seat": null, "capabilities": ["intake.record"]},
     "delivery": {"seat": null, "capabilities": ["register.build", "release.prepare", "delivery.record"]},
     "qa": {"seat": null, "capabilities": ["package.verify"]},
-    "finance": {"seat": null, "capabilities": ["invoice.draft", "payment.record", "job.reconcile"]},
+    "finance": {"seat": null, "capabilities": ["invoice.draft", "invoice.record", "payment.record", "refund.request", "refund.record", "job.reconcile"]},
     "customer-success": {"seat": null, "capabilities": ["followup.draft"]}
   }
 }

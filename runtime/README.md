@@ -92,7 +92,8 @@ No credentials are required. A nonzero exit means a check failed.
 
 ## First-customer pipeline
 
-`runtime.pipeline` runs one paid equipment-records job through named roles:
+`runtime.pipeline` runs one paid equipment-records job through named roles. By
+default the customer gets the files first and an invoice after:
 
 | Step | Role | Owner approval |
 |---|---|---|
@@ -102,15 +103,24 @@ No credentials are required. A nonzero exit means a check failed.
 | intake | project-planner | |
 | register | delivery | |
 | qa | qa | |
-| invoice | finance | yes |
-| payment | finance | |
 | release | delivery | yes |
 | delivery | delivery | |
-| reconcile | finance | |
+| invoice | finance | yes |
+| invoice_sent | finance | |
 | followup | customer-success | |
+| payment | finance | yes |
+| reconcile | finance | |
 
-`ai-manager` opens, corrects and closes jobs. If the approved offer says
-`before_work`, invoice and payment come before intake.
+`ai-manager` opens, corrects, changes and closes jobs.
+
+**When payment is due** is one setting, `PAYMENT_DUE` in `pipeline.py`:
+
+- `after_delivery` (the default): files go out first, as in the table.
+- `before_delivery`: files wait until the payment is confirmed.
+- `before_work`: work also waits until the payment is confirmed.
+
+An offer can name different terms with `payment_due`, or a price other than $99
+with `price_cents`. The owner sees both when approving the offer.
 
 Rehearse a whole fictional job, with no network or credentials:
 
@@ -119,17 +129,55 @@ python3 -m runtime.rehearsal
 ~~~
 
 For a real job, the owner first grants each role its capabilities, listed in
-`roles.json`. The router then says who acts next and what input they need:
+`roles.json`, and sets the name and contact that invoices show. The router then
+says who acts next and what input they need:
 
 ~~~sh
 python3 -m runtime.pipeline grant ai-manager opportunity.manage
-python3 -m runtime.pipeline open JOB_ID THREAD_ID 'Business name' --sent-ref SENT_MESSAGE_ID
+python3 -m runtime.pipeline seller 'Business name' 'billing@example.com'
+python3 -m runtime.pipeline open JOB_ID THREAD_ID 'Customer name' --sent-ref SENT_MESSAGE_ID
 python3 -m runtime.pipeline worklist
 python3 -m runtime.pipeline run JOB_ID qualify leads --data ~/.local/state/agency-worker/qualify.json
 python3 -m runtime.pipeline approve JOB_ID offer EXACT_DIGEST
 ~~~
 
-What it enforces:
+The offer, release, invoice and follow-up steps each draft the message to send.
+Record later messages you send with `sent JOB_ID MESSAGE_ID`.
+
+### Invoices, payments and refunds
+
+- `invoice` writes a PDF invoice. `unpaid` lists every invoice that was sent and
+  has no confirmed payment, and marks the overdue ones.
+- An invoice stays unpaid until `payment` is recorded **and** the owner approves
+  it. The approval lists what to look for at the payment provider. A rejected
+  payment counts for nothing. It can be recorded any time after the invoice is
+  sent, even while a correction is under way.
+- To refund, run `refund` as `finance` with `amount_cents` and `reason`, approve
+  it, send the refund at the provider, then run `refund_sent` with its receipt.
+  Record a lost dispute the same way.
+- `change JOB_ID REASON` reopens an accepted job before delivery, for a new price
+  or scope. It needs a new approved offer and a new acceptance. Money already
+  paid counts towards the new price, and any excess must be refunded first.
+- A job the customer has paid for but not received can't be closed until the
+  money is refunded. A job with files delivered and payment still owed can't be
+  closed either, so the debt stays on the `unpaid` list.
+
+### Square checklist for the owner
+
+Nothing here connects to Square. For each job, by hand:
+
+1. Finish account setup and link a bank account, so Square can pay out.
+2. After approving an invoice, make a new
+   [payment link](https://squareup.com/help/us/en/article/6692-get-started-with-square-checkout-links)
+   for that customer. Put the invoice number in its title, set the exact amount
+   and turn tipping off. To print the link on the invoice, make it first and
+   pass it as `payment_link`.
+3. When the customer pays, [find the transaction](https://squareup.com/help/us/en/article/5145-transaction-search).
+   Check that it is completed, for the exact amount and the right invoice, with
+   no refund or dispute. Then record and approve the payment.
+4. Deactivate the link once it is paid.
+
+### What it enforces
 
 - Each step runs only in order, by its own role, with a granted capability.
 - An approval covers one exact draft. Changing an earlier step makes it stale.
@@ -137,8 +185,12 @@ What it enforces:
 - Fictional and real evidence can't mix, and fictional money is never revenue.
 - Payment must equal the approved invoice. Delivery must match the approved
   recipient and the exact package that passed QA.
+- Only file formats the pipeline can read may be quoted.
 - Unknown values are listed, not guessed. Values that look like passwords or
   entry codes are withheld. This is a pattern check, so review the files too.
+- QA reads the finished PDF back and compares every asset with the register.
+- Text that a spreadsheet would run as a formula gets a leading apostrophe in
+  the CSV files.
 
 ### Customer files
 
@@ -163,14 +215,17 @@ QA reads the original again with different code (`originals.py`), so a reading
 mistake shows up as a difference. If QA keeps failing on a PDF, the two readings
 disagree: ask the customer for a spreadsheet.
 
-Limits: it doesn't send mail, issue invoices, charge cards or call a model.
-It records receipt IDs that a person or an authorized tool supplies, and can't
-confirm them with the provider. CSV files must be comma-separated UTF-8 with a
+### Limits
+
+It doesn't send mail, charge cards or call a model. It records receipt IDs that
+a person or an authorized tool supplies, and can't confirm them with the
+provider. CSV files must be comma-separated UTF-8 with a
 header row. Old `.xls` and password-protected files must be saved again first.
-Anyone with access to
-the host account can approve, so run it only as the owner. The ledger check
-detects edits to recorded history. It doesn't detect removal of the newest
-entries, edits to other tables, or a rewrite of the whole file.
+Anyone with access to the host account can approve, so run it only as the owner.
+
+`verify` replays the ledger and compares it with every job and step. Removing the
+newest entries together with their steps leaves a consistent file, so note the
+`head` it prints somewhere else and pass it back later with `--seen`.
 
 Customer files and the database stay under `~/.local/state/agency-worker`. Keep
 the JSON input files there too, not in this checkout.
