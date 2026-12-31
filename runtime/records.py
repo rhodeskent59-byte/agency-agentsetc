@@ -9,7 +9,8 @@ import io
 import json
 from pathlib import Path
 import re
-import textwrap
+
+from runtime import handoff
 
 MAX_ASSETS = 20
 MAX_BYTES = 1_000_000
@@ -31,9 +32,14 @@ ALIASES = {
     "notes": ("notes", "comments", "remarks"),
 }
 PLACEHOLDERS = frozenset(("unknown", "n/a", "na", "none", "tbd", "tba", "?", "-", "--"))
-_CODE = r"(access|gate|door|alarm|lockbox|entry|keypad|security)[\s_-]*code"
+_PLACE = r"(access|gate|door|alarm|lock ?box|entry|entrance|keypad|security)"
+_CODE = _PLACE + r"[\s_-]*code"
 SECRET_HEADER = re.compile(r"passw|passcode|\bpwd\b|credential|login|user[\s_-]*name|\bpin\b|" + _CODE, re.I)
-SECRET_VALUE = re.compile(r"passw(or)?d|passcode|\bpwd\b|\bpin\b\W*(is\W*)?\d|" + _CODE, re.I)
+SECRET_VALUE = re.compile(r"passw(or)?d|passcode|\bpwd\b|\bpin\b\W*(is\W*)?\d|\bcomb(o|ination)\b\W*(is\W*)?\d|" + _CODE
+                          + r"|(?=.*\d)(\bcodes?\b.{0,30}\b" + _PLACE + r"\b|\b" + _PLACE + r"\b.{0,30}\bcodes?\b)", re.I | re.S)
+
+# Text that a spreadsheet would run as a formula. Plain numbers and dashes are left alone.
+FORMULA = re.compile(r"[=@\t\r]|[+-](?![-\d.,\s]*$)")
 
 
 class BadSource(Exception):
@@ -108,62 +114,50 @@ def build(sources, title):
         raise BadSource(f"{len(assets)} assets supplied; the pilot covers 1 to {MAX_ASSETS}")
     return {"register.csv": _csv(COLUMNS, assets),
             "missing-information.csv": _csv(("asset_id", "field", "issue", "source"), gaps),
-            "handoff.pdf": _pdf(_pages(title, assets, gaps))}
+            "handoff.pdf": handoff.render(title, assets, gaps, UNKNOWN, QUARANTINED)}
+
+
+def _cell(value):
+    return f"'{value}" if isinstance(value, str) and FORMULA.match(value) else value
 
 
 def _csv(columns, rows):
     out = io.StringIO(newline="")
     w = csv.DictWriter(out, columns)
     w.writeheader()
-    w.writerows(rows)
+    w.writerows({k: _cell(v) for k, v in row.items()} for row in rows)
     return out.getvalue().encode()
 
 
-def _shown(text):
-    """The text as the PDF font can show it; characters it lacks become escapes."""
-    return "".join(c if c.isprintable() else " " for c in text).encode("cp1252", "backslashreplace").decode("cp1252")
+def _pdf_sections(pdf):
+    """Read the marked sections back out of the finished PDF: [(tag, text without spaces)]."""
+    sections, open_tag = [], None
+    token = re.compile(rb"\(((?:\\.|[^\\()])*)\)|/(\w+) BMC|\bEMC\b", re.S)
+    for m in token.finditer(pdf):
+        if m[2]:
+            open_tag = m[2].decode()
+            if not open_tag.endswith("More"):
+                sections.append([open_tag, ""])
+        elif m[1] is None:
+            open_tag = None
+        elif open_tag and open_tag != "Artifact":
+            # The owning section is the latest one that isn't a page footer.
+            next(s for s in reversed(sections) if s[0] != "Artifact")[1] += _solid(re.sub(rb"\\(.)", rb"\1", m[1], flags=re.S).decode("cp1252"))
+    return [tuple(s) for s in sections if s[0] != "Artifact"]
 
 
-def _wrap(text, first="", rest="    "):
-    return textwrap.wrap(_shown(text), 92, initial_indent=first, subsequent_indent=rest)
+def _solid(text):
+    return "".join(text.split())
 
 
-def _pages(title, assets, gaps):
-    lines = [*_wrap(title), f"{len(assets)} assets, {len(gaps)} items to confirm",
-             "Compiled only from records the customer supplied. No inspection, diagnosis or certification.", ""]
-    for a in assets:
-        lines += _wrap(f"{a['asset_id']}  (source: {a['source_file']} row {a['source_row']})")
-        for f in FIELDS:
-            lines += _wrap(f"{f}: {a[f]}", "  ")
-        lines.append("")
-    lines.append("MISSING OR UNCONFIRMED INFORMATION")
-    for g in gaps:
-        lines += _wrap(f"{g['asset_id'] or 'FILE'} | {g['field']} | {g['issue']} | {g['source']}")
-    return [lines[i:i + 60] for i in range(0, len(lines), 60)]
-
-
-def _pdf(pages):
-    """Minimal text PDF of lines already passed through _shown(); the CSV stays exact."""
-    def text(s):
-        return s.encode("cp1252").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
-    kids = " ".join(f"{4 + 2 * i} 0 R" for i in range(len(pages)))
-    objects = [b"<< /Type /Catalog /Pages 2 0 R >>",
-               f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode(),
-               b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>"]
-    for i, lines in enumerate(pages):
-        body = b"BT /F1 9 Tf 12 TL 50 750 Td\n" + b"".join(b"(" + text(s) + b") Tj T*\n" for s in lines) + b"ET"
-        objects += [(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
-                     f"/Resources << /Font << /F1 3 0 R >> >> /Contents {5 + 2 * i} 0 R >>").encode(),
-                    f"<< /Length {len(body)} >>\nstream\n".encode() + body + b"\nendstream"]
-    out, offsets = bytearray(b"%PDF-1.4\n"), []
-    for n, obj in enumerate(objects, 1):
-        offsets.append(len(out))
-        out += f"{n} 0 obj\n".encode() + obj + b"\nendobj\n"
-    start = len(out)
-    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
-    out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
-    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode()
-    return bytes(out)
+def _expected_in_pdf(row):
+    """What one register row must read as in the PDF."""
+    text = row["asset_id"] + "From" + handoff.where(row["source_file"], row["source_row"])
+    for f in handoff.ORDER:
+        if f != "notes" or row[f] != UNKNOWN:
+            value = row[f][1:] if row[f][:1] == "'" and FORMULA.match(row[f][1:]) else row[f]
+            text += handoff.NAMES[f] + handoff.value_text(value, UNKNOWN, QUARANTINED)
+    return _solid(handoff.shown(text))
 
 
 def check(sources, package):
@@ -195,7 +189,7 @@ def check(sources, package):
             elif r[field] == QUARANTINED and SECRET_VALUE.search(source):
                 unknown_ok &= (r["asset_id"], field) in flagged
             else:
-                faithful &= r[field] == source
+                faithful &= r[field] == ("'" + source if FORMULA.match(source) else source)
                 if field != "notes" and source.strip().lower() in PLACEHOLDERS:
                     unknown_ok &= (r["asset_id"], field) in flagged
     for name, heads in columns.items():
@@ -207,12 +201,14 @@ def check(sources, package):
                          if re.sub(r"[\s_.]+", " ", h).strip().lower() not in known)
     leaked = any(SECRET_VALUE.search(r[f]) for r in register for f in FIELDS)
     pdf = package["handoff.pdf"]
-    shown = [m.decode() for m in re.findall(rb"\((AST-\d{3})  \\\(source", pdf)]
+    sections = _pdf_sections(pdf)
+    shown = [text for tag, text in sections if tag == "Asset"]
     return {"one_register_row_per_source_row": sorted(keys) == sorted(originals) and len(keys) == len(set(keys)),
             "asset_ids_unique": len({r["asset_id"] for r in register}) == len(register),
             "values_match_originals": faithful, "unknowns_listed": unknown_ok,
             "all_columns_accounted_for": accounted, "no_sensitive_values": not leaked,
-            "pdf_lists_every_asset": pdf.startswith(b"%PDF-") and shown == [r["asset_id"] for r in register]}
+            "pdf_lists_every_asset": pdf.startswith(b"%PDF-") and shown == [_expected_in_pdf(r) for r in register]
+            and sum(tag == "Gap" for tag, _ in sections) == len(gaps)}
 
 
 def package_digest(package):

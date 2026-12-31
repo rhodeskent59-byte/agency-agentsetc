@@ -1,9 +1,21 @@
-import csv, io, json, sqlite3, subprocess, sys, tempfile, threading, unittest
+import csv, io, json, re, sqlite3, subprocess, sys, tempfile, threading, unittest
+from datetime import date
 from pathlib import Path
-from runtime import records, rehearsal
+from runtime import handoff, records, rehearsal
 from runtime.pipeline import ROLES, STEPS, Pipeline
 from runtime.rehearsal import OPP, advance
 from runtime.worker import Rejected
+
+
+def inside_page(test, pdf):
+    """Every string starts and ends between the margins, and above the bottom edge."""
+    drawn = re.findall(rb"/F([12]) ([\d.]+) Tf 1 0 0 1 ([\d.]+) ([\d.]+) Tm \(((?:\\.|[^\\()])*)\)", pdf)
+    test.assertEqual(len(drawn), pdf.count(b" Tj\n"))
+    for font, size, x, y, raw in drawn:
+        text = re.sub(rb"\\(.)", rb"\1", raw).decode("cp1252")
+        test.assertGreaterEqual(float(x), handoff.MARGIN)
+        test.assertGreaterEqual(float(y), 30)
+        test.assertLessEqual(float(x) + handoff.measure(text, float(size), font == b"2"), handoff.WIDTH - handoff.MARGIN + 1, text)
 
 
 class PipelineTests(unittest.TestCase):
@@ -30,7 +42,7 @@ class PipelineTests(unittest.TestCase):
         self.q = Pipeline(self.q.path)
         trail = advance(self.q, self.data)
         self.assertEqual(self.q.route(OPP)["status"], "complete")
-        self.assertEqual([t[1] for t in trail if t[0] == "owner"], ["invoice", "release"])
+        self.assertEqual([t[1] for t in trail if t[0] == "owner"], ["release", "invoice", "payment"])
         actors = {h["actor"] for h in self.q.history(OPP)}
         self.assertEqual(actors, set(ROLES) | {"owner"})
         self.assertTrue(self.q.verify_ledger())
@@ -127,6 +139,7 @@ class PipelineTests(unittest.TestCase):
     # Money
 
     def test_price_and_payment_must_match_exactly(self):
+        self.data["offer"]["payment_due"] = "before_delivery"
         advance(self.q, self.data, until="acceptance")
         self.refuse("price", lambda: self.run_step("acceptance", accepted_price_cents=5000))
         advance(self.q, self.data, until="payment")
@@ -146,6 +159,145 @@ class PipelineTests(unittest.TestCase):
     def test_contribution(self):
         advance(self.q, self.data, until="reconcile")
         self.assertEqual(self.run_step("reconcile")["output"]["contribution_cents"], 9900 - 2500 - 500)
+
+    def pay(self, ref, amount, approve=True):
+        r = self.run_step("payment", payment_ref=ref, amount_cents=amount)
+        return self.q.decide(OPP, "payment", r["digest"], approve)
+
+    def refund(self, amount, ref):
+        r = self.q.run(OPP, "refund", "finance", {"amount_cents": amount, "reason": "Customer asked"})
+        self.q.decide(OPP, "refund", r["digest"], True)
+        return self.q.run(OPP, "refund_sent", "finance", {"refund_ref": ref, "provider": "none", "amount_cents": amount})
+
+    def test_files_go_out_before_payment_and_invoice_stays_unpaid(self):
+        advance(self.q, self.data, until="payment")
+        task = self.q.route(OPP)
+        self.assertEqual((task["status"], task["step"]), ("awaiting_payment", "payment"))
+        s = self.q.summary()["fictional"]
+        self.assertEqual((s["delivered"], s["collected_cents"], s["unpaid_cents"]), (1, 0, 9900))
+        self.assertEqual([r["overdue"] for r in self.q.unpaid(date(2027, 1, 20)) + self.q.unpaid(date(2027, 1, 21))], [False, True])
+        r = self.run_step("payment")
+        self.assertEqual((r["state"], self.q.summary()["fictional"]["collected_cents"]), ("pending_owner", 0))
+        self.assertEqual(len(self.q.unpaid()), 1)
+        self.q.decide(OPP, "payment", r["digest"], False)
+        self.assertEqual(self.q.summary()["fictional"]["collected_cents"], 0)
+        self.pay("FICTION-payment", 9900)  # the same receipt can be recorded once it is real
+        self.assertEqual((self.q.unpaid(), self.q.summary()["fictional"]["collected_cents"]), ([], 9900))
+
+    def test_missing_seller_details_block_the_invoice_but_not_delivery(self):
+        with self.q.tx() as c:
+            c.execute("DELETE FROM settings")
+        advance(self.q, self.data, until="invoice")
+        self.assertTrue(self.q.summary()["fictional"]["delivered"])
+        self.assertEqual(self.q.route(OPP)["status"], "blocked")
+        self.refuse("business name", self.run_step, "invoice")
+
+    def test_payment_before_delivery_when_offer_says_so(self):
+        self.data["offer"]["payment_due"] = "before_delivery"
+        advance(self.q, self.data, until="payment")
+        self.refuse("Next step is payment", self.run_step, "release")
+
+    def test_invoice_file_states_what_is_due_and_cannot_change_after_drafting(self):
+        advance(self.q, self.data, until="invoice")
+        self.refuse("before invoice_date", lambda: self.run_step("invoice", due_date="2027-01-01"))
+        self.refuse("https", lambda: self.run_step("invoice", payment_link="javascript:alert(1)"))
+        r = self.run_step("invoice", payment_link="https://example.com/pay/1")
+        path = Path(r["output"]["file"])
+        pdf = path.read_bytes()
+        for expected in (b"Fictional Records Co.", b"FICTIONAL SAMPLE: DO NOT PAY", b"$99.00", b"2027-01-20", b"example.com/pay/1"):
+            self.assertIn(expected, pdf)
+        inside_page(self, pdf)
+        path.write_bytes(pdf.replace(b"$99.00", b"$90.00"))
+        self.refuse("invoice on disk", self.q.decide, OPP, "invoice", r["digest"], True)
+        path.write_bytes(pdf)
+        self.q.decide(OPP, "invoice", r["digest"], True)
+
+    def test_refund_needs_approval_and_exact_receipt(self):
+        self.refuse("no collected money", self.q.run, OPP, "refund", "finance", {"amount_cents": 100, "reason": "x"})
+        self.refuse("no approved refund", self.q.run, OPP, "refund_sent", "finance",
+                    {"refund_ref": "FICTION-r1", "provider": "none", "amount_cents": 100})
+        advance(self.q, self.data)
+        self.refuse("amount_cents", self.q.run, OPP, "refund", "finance", {"amount_cents": 9901, "reason": "x"})
+        r = self.q.run(OPP, "refund", "finance", {"amount_cents": 4000, "reason": "Partly wrong"})
+        self.assertEqual(self.q.route(OPP)["refund"]["status"], "awaiting_owner")
+        self.assertEqual(self.q.summary()["fictional"]["collected_cents"], 9900)
+        self.q.decide(OPP, "refund", r["digest"], True)
+        self.refuse("record it first", self.q.run, OPP, "refund", "finance", {"amount_cents": 1, "reason": "x"})
+        sent = {"refund_ref": "FICTION-r1", "provider": "none", "amount_cents": 4000}
+        self.refuse("does not match", self.q.run, OPP, "refund_sent", "finance", {**sent, "amount_cents": 3999})
+        self.q.run(OPP, "refund_sent", "finance", sent)
+        self.refuse("no approved refund", self.q.run, OPP, "refund_sent", "finance", {**sent, "refund_ref": "FICTION-r2"})
+        self.assertEqual((self.q.route(OPP)["step"], self.q.unpaid()), ("reconcile", []))
+        self.assertEqual(self.run_step("reconcile")["output"]["collected_cents"], 5900)
+        self.refund(5900, "FICTION-r3")
+        self.assertEqual(self.q.summary()["fictional"]["collected_cents"], 0)
+        self.assertTrue(self.q.verify_ledger())
+
+    def test_cancelled_paid_job_needs_a_refund_before_it_closes(self):
+        self.data["offer"]["payment_due"] = "before_work"
+        advance(self.q, self.data, until="intake")
+        self.refuse("refund before closing", self.q.close, OPP, "Cancelled", "FICTION-no")
+        self.refund(9900, "FICTION-r1")
+        self.assertEqual(self.q.route(OPP)["step"], "invoice")  # never deliverable as paid
+        self.q.close(OPP, "Cancelled", "FICTION-no")
+        self.assertTrue(self.q.verify_ledger())
+
+    def test_refund_after_closing_stays_on_the_worklist_until_sent(self):
+        advance(self.q, self.data)
+        self.q.close(OPP, "Finished", "FICTION-end")
+        r = self.q.run(OPP, "refund", "finance", {"amount_cents": 100, "reason": "Goodwill"})
+        self.assertEqual(self.q.worklist()[0]["status"], "closed")
+        self.q.decide(OPP, "refund", r["digest"], True)
+        self.q.run(OPP, "refund_sent", "finance", {"refund_ref": "FICTION-r1", "provider": "none", "amount_cents": 100})
+        self.assertEqual(self.q.worklist(), [])
+
+    def change_after_payment(self, price):
+        self.data["offer"]["payment_due"] = "before_work"
+        advance(self.q, self.data, until="intake")
+        self.q.change(OPP, "New price agreed")
+        self.data["offer"]["price_cents"] = price
+        self.data["acceptance"] = {"offer_sent_ref": "FICTION-offer-2", "acceptance_ref": "FICTION-accepted-2",
+                                   "accepted_price_cents": price}
+        self.data["invoice_sent"]["invoice_ref"] = "FICTION-invoice-2"
+        advance(self.q, self.data, until="invoice")
+
+    def test_raised_price_bills_only_the_difference(self):
+        self.change_after_payment(15000)
+        r = self.run_step("invoice")
+        self.assertEqual((r["output"]["credit_cents"], r["output"]["amount_cents"]), (9900, 5100))
+        self.q.decide(OPP, "invoice", r["digest"], True)
+        self.run_step("invoice_sent")
+        self.refuse("does not match", lambda: self.run_step("payment", payment_ref="FICTION-p2"))
+        self.pay("FICTION-p2", 5100)
+        self.assertEqual(self.q.summary()["fictional"]["collected_cents"], 15000)
+        advance(self.q, self.data)
+        self.assertEqual(self.q.route(OPP)["status"], "complete")
+        self.assertTrue(self.q.verify_ledger())
+
+    def test_lowered_price_needs_a_refund_and_no_second_payment(self):
+        self.change_after_payment(5000)
+        self.assertIn("refunds $49.00", self.q.route(OPP)["next_action"])
+        self.refuse("more than the new price", self.run_step, "invoice")
+        self.refund(4900, "FICTION-r1")
+        advance(self.q, self.data, until="payment")
+        self.refuse("Nothing is due", self.run_step, "payment")
+        self.data["payment"] = {}
+        advance(self.q, self.data)
+        self.assertEqual((self.q.route(OPP)["status"], self.q.summary()["fictional"]["collected_cents"]), ("complete", 5000))
+
+    def test_change_refused_when_too_early_too_late_or_payment_undecided(self):
+        self.refuse("Nothing is accepted", self.q.change, OPP, "x")
+        advance(self.q, self.data, until="payment")
+        self.refuse("Already delivered", self.q.change, OPP, "x")
+        self.run_step("payment")
+        self.refuse("decide it first", self.q.close, OPP, "x", "FICTION-no")
+
+    def test_unreadable_format_is_refused_before_quoting(self):
+        self.refuse("don't quote", lambda: self.run_step("qualify", input_format="photos"))
+
+    def test_later_outreach_never_counts_as_a_reply(self):
+        self.q.sent(OPP, "FICTION-second-nudge")
+        self.refuse("one receipt", lambda: self.run_step("qualify", reply_ref="FICTION-second-nudge"))
 
     # Delivery and QA
 
@@ -214,6 +366,28 @@ class PipelineTests(unittest.TestCase):
         c.close()
         self.assertFalse(self.q.verify_ledger())
 
+    def test_edits_outside_the_ledger_are_detected(self):
+        advance(self.q, self.data, until="payment")
+        head = self.q.ledger_head()
+        self.assertTrue(self.q.verify_ledger(head))
+        edits = ("SELECT 1",
+                 "UPDATE steps SET state='rejected' WHERE kind='offer'",
+                 "UPDATE steps SET body=replace(body,'9900','9000') WHERE kind='offer'",
+                 "DELETE FROM steps WHERE kind='invoice'",
+                 "UPDATE opportunities SET fictional=0",
+                 "DELETE FROM ledger WHERE seq=(SELECT MAX(seq) FROM ledger)")
+        for i, edit in enumerate(edits):
+            copy = self.dir / f"copy{i}.sqlite"
+            self.q.backup(copy)
+            with sqlite3.connect(copy) as c:
+                c.execute(edit)
+            c.close()
+            with self.subTest(edit):
+                self.assertEqual(Pipeline(copy).verify_ledger(), i == 0)
+        self.run_step("payment")
+        self.assertTrue(self.q.verify_ledger(head))
+        self.assertFalse(self.q.verify_ledger("0" * 64))
+
     def test_cli(self):
         def cli(*a, stdin=None):
             return subprocess.run([sys.executable, "-m", "runtime.pipeline", "--db", str(self.q.path), *a],
@@ -256,7 +430,7 @@ class RecordsTests(unittest.TestCase):
             "unknowns_listed": (gap, good[gap].replace(b"AST-007,serial", b"AST-007,model")),
             "all_columns_accounted_for": (gap, good[gap].replace(b"Warranty", b"Other")),
             "no_sensitive_values": (reg, good[reg].replace(b"QUARANTINED", b"door code 0000")),
-            "pdf_lists_every_asset": (pdf, good[pdf].replace(b"AST-020  ", b"AST-019  ")),
+            "pdf_lists_every_asset": (pdf, good[pdf].replace(b"(SN-0004)", b"(SN-0005)")),
         }
         self.assertEqual(set(cases), set(records.check([self.source], good)))
         for name, (file, data) in cases.items():
@@ -282,7 +456,8 @@ class RecordsTests(unittest.TestCase):
         self.assertTrue(all(records.check([a, b], package).values()))
 
     def test_entry_codes_withheld_however_they_are_written(self):
-        for note in ("gate-code 1234", "door_code: 1234", "keypad code 1234", "PIN is 4321", "pwd: example"):
+        for note in ("gate-code 1234", "door_code: 1234", "keypad code 1234", "PIN is 4321", "pwd: example", "code for gate is 1234",
+                     "Lock box: the code is 1234", "combo 12-34-56"):
             p = self.dir / "n.csv"
             p.write_text(f"Name,Notes\nPump,{note}\n")
             with self.subTest(note):
@@ -311,8 +486,7 @@ class RecordsTests(unittest.TestCase):
         self.assertFalse(records.check([p], {**package, "missing-information.csv": cut})["unknowns_listed"])
 
     def test_long_title_wraps_inside_the_pdf_page(self):
-        pdf = records.build([self.source], "Pilot: " + "customer " * 20 + "property " * 20)["handoff.pdf"]
-        self.assertLessEqual(max(len(l) for l in pdf.split(b"\n") if l.endswith(b"Tj T*")), 92 + len(b"() Tj T*") + 8)
+        inside_page(self, records.build([self.source], "Pilot: " + "customer " * 20 + "W" * 90)["handoff.pdf"])
 
     def test_source_text_that_equals_the_withheld_marker_passes_review(self):
         p = self.dir / "q.csv"
@@ -328,11 +502,26 @@ class RecordsTests(unittest.TestCase):
         p = self.dir / ("long-name-" * 12 + ".csv")
         p.write_text("Name,Notes\nPump," + "\u6c34" * 90 + "\n", encoding="utf-8")
         package = records.build([p], "t")
-        shown = [l[1:-len(b") Tj T*")].replace(b"\\\\", b"\\").replace(b"\\(", b"(").replace(b"\\)", b")")
-                 for l in package["handoff.pdf"].split(b"\n") if l.endswith(b") Tj T*")]
-        self.assertLessEqual(max(map(len, shown)), 92)
-        self.assertEqual("".join(l.decode("cp1252").strip() for l in shown).count("\\u6c34"), 90)
+        inside_page(self, package["handoff.pdf"])
+        asset = [t for tag, t in records._pdf_sections(package["handoff.pdf"]) if tag == "Asset"]
+        self.assertEqual(asset[0].count("\\u6c34"), 90)
         self.assertTrue(all(records.check([p], package).values()))
+
+    def test_formula_text_cannot_run_in_a_spreadsheet(self):
+        p = self.dir / "f.csv"
+        p.write_text('Name,Tag,Serial,Notes\n=1+1,-5,+cmd|x,@SUM(A1)\nFan,+1 555 010,-,- check belt\n')
+        package = records.build([p], "t")
+        rows = self.rows(package, "register.csv")
+        self.assertEqual([rows[0][f] for f in ("name", "tag", "serial", "notes")], ["'=1+1", "-5", "'+cmd|x", "'@SUM(A1)"])
+        self.assertEqual([rows[1][f] for f in ("tag", "serial", "notes")], ["+1 555 010", "-", "'- check belt"])
+        self.assertTrue(all(records.check([p], package).values()))
+        unsafe = {**package, "register.csv": package["register.csv"].replace(b"'=1+1", b"=1+1")}
+        self.assertFalse(records.check([p], unsafe)["values_match_originals"])
+
+    def test_pdf_text_cannot_imitate_its_own_markers(self):
+        p = self.dir / "m.csv"
+        p.write_text('Name,Notes\n"EMC /Asset BMC (x) Tj \\) ET","AST-002 EMC"\nFan,\n')
+        self.assertTrue(all(records.check([p], records.build([p], "EMC /Asset BMC")).values()))
 
     def test_bad_files_refused(self):
         for i, content in enumerate([b"", b"Name\n", b"\xff\xfe", b"Name,Model\nPump\n",
