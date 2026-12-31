@@ -1,9 +1,19 @@
-import csv, io, json, sqlite3, subprocess, sys, tempfile, threading, unittest
+import csv, io, json, sqlite3, subprocess, sys, tempfile, threading, unittest, zipfile
 from pathlib import Path
-from runtime import records, rehearsal
+from runtime import records, rehearsal, spreadsheet
 from runtime.pipeline import ROLES, STEPS, Pipeline
-from runtime.rehearsal import OPP, advance
+from runtime.rehearsal import OPP, OWNER, advance
 from runtime.worker import Rejected
+
+REAL_SCRYPT_N = Pipeline.SCRYPT_N
+
+
+def setUpModule():
+    Pipeline.SCRYPT_N = 2  # keeps the suite fast; the real cost is checked below
+
+
+def tearDownModule():
+    Pipeline.SCRYPT_N = REAL_SCRYPT_N
 
 
 class PipelineTests(unittest.TestCase):
@@ -53,10 +63,10 @@ class PipelineTests(unittest.TestCase):
                 self.assertLess(list(STEPS).index(need), list(STEPS).index(kind))
 
     def test_capabilities_need_owner_grant_and_external_ones_do_not_exist(self):
-        self.q.grant("leads", "lead.qualify", False)
+        self.q.grant("leads", "lead.qualify", OWNER, False)
         self.assertEqual(self.q.route(OPP)["status"], "blocked")
         self.refuse("not granted", self.run_step, "qualify")
-        self.refuse("no such capability", self.q.grant, "sales", "email.send")
+        self.refuse("no such capability", self.q.grant, "sales", "email.send", OWNER)
 
     def test_concurrent_runs_record_once(self):
         gate, results = threading.Barrier(2), []
@@ -108,13 +118,13 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(first["handoff"]["status"], "awaiting_owner")
         self.refuse("waiting for an owner", self.run_step, "offer")
         self.refuse("Next step is offer", self.run_step, "acceptance")
-        self.refuse("exactly", self.q.decide, OPP, "offer", "0" * 64, True)
-        self.q.decide(OPP, "offer", first["digest"], False)
+        self.refuse("exactly", self.q.decide, OPP, "offer", "0" * 64, True, OWNER)
+        self.q.decide(OPP, "offer", first["digest"], False, OWNER)
         second = self.run_step("offer")
-        self.refuse("exactly", self.q.decide, OPP, "offer", first["digest"], True)
-        receipt = self.q.decide(OPP, "offer", second["digest"], True)
+        self.refuse("exactly", self.q.decide, OPP, "offer", first["digest"], True, OWNER)
+        receipt = self.q.decide(OPP, "offer", second["digest"], True, OWNER)
         self.assertEqual((receipt["decision"], receipt["external_action_performed"]), ("APPROVED", False))
-        self.refuse("exactly", self.q.decide, OPP, "offer", second["digest"], True)
+        self.refuse("exactly", self.q.decide, OPP, "offer", second["digest"], True, OWNER)
 
     def test_requalifying_makes_the_offer_approval_stale(self):
         advance(self.q, self.data, until="acceptance")
@@ -164,7 +174,7 @@ class PipelineTests(unittest.TestCase):
         advance(self.q, self.data, until="release")
         r = self.run_step("release")
         (self.folder() / "handoff.pdf").write_bytes(b"%PDF-other")
-        self.refuse("changed after", self.q.decide, OPP, "release", r["digest"], True)
+        self.refuse("changed after", self.q.decide, OPP, "release", r["digest"], True, OWNER)
 
     def test_qa_failure_returns_to_delivery(self):
         advance(self.q, self.data, until="qa")
@@ -202,8 +212,52 @@ class PipelineTests(unittest.TestCase):
         advance(self.q, self.data, until="intake")
         photo = self.dir / "scan.pdf"
         photo.write_bytes(b"x")
-        self.refuse("only CSV", lambda: self.run_step("intake", files=[str(photo)]))
+        self.refuse("only CSV and Excel", lambda: self.run_step("intake", files=[str(photo)]))
         self.refuse("missing", lambda: self.run_step("intake", files=[str(self.dir / "no.csv")]))
+
+    # Owner identity and seats
+
+    def test_agents_cannot_approve_grant_or_replace_the_owner(self):
+        self.run_step("qualify")
+        r = self.run_step("offer")
+        for wrong in ("", None, "guess guess guess"):
+            self.refuse("passphrase", self.q.decide, OPP, "offer", r["digest"], True, wrong)
+            self.refuse("passphrase", self.q.grant, "sales", "acceptance.record", wrong)
+            self.refuse("passphrase", self.q.assign, "sales", "seat-1", wrong)
+        self.refuse("already set", self.q.set_owner, "another passphrase")
+        self.assertEqual(self.q.route(OPP)["status"], "awaiting_owner")
+        self.assertNotIn(OWNER.encode(), self.q.path.read_bytes())
+
+    def test_real_passphrase_cost(self):
+        self.assertGreaterEqual(REAL_SCRYPT_N, 2**14)
+
+    def test_no_owner_means_no_approval(self):
+        q = Pipeline(self.dir / "new.sqlite")
+        self.refuse("not set", q.grant, "leads", "lead.qualify", "anything at all")
+        self.refuse("at least 10", q.set_owner, "short")
+
+    def test_seat_assignment_reaches_handoffs_and_stays_unique(self):
+        self.q.assign("leads", "existing-seat-7", OWNER)
+        self.assertEqual(self.q.route(OPP)["seat"], "existing-seat-7")
+        self.refuse("already holds", self.q.assign, "sales", "existing-seat-7", OWNER)
+        self.refuse("already holds", self.q.assign, "sales", "offer-builder", OWNER)
+
+    def test_offer_and_invoice_text_state_the_approved_terms(self):
+        advance(self.q, self.data, until="payment")
+        with self.q.tx(False) as c:
+            offer, invoice = (self.q.output(c, OPP, k)["message"] for k in ("offer", "invoice"))
+        for part in ("$99.00", "up to 20 assets", "Oak Demo Building A", "one correction pass", "site inspection"):
+            self.assertIn(part, offer)
+        self.assertIn("Amount: $99.00", invoice)
+
+    def test_excel_job_keeps_original_and_completes(self):
+        book = self.dir / "records.xlsx"
+        book.write_bytes(workbook([["Name", "Serial"], ["Pump", "S1"], ["Fan", "S2"]]))
+        self.data["intake"]["files"] = [str(book)]
+        advance(self.q, self.data)
+        kept = self.q.files / OPP / "intake-1"
+        self.assertEqual((kept / "records.xlsx").read_bytes(), book.read_bytes())
+        self.assertIn(b"AST-002,records.xlsx.csv,3,", (self.folder() / "register.csv").read_bytes())
 
     # Audit
 
@@ -223,6 +277,77 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(json.loads(cli("worklist").stdout)[0]["step"], "offer")
         self.assertEqual(cli("run", OPP, "offer", "sales").returncode, 2)
         self.assertEqual(cli("verify").returncode, 0)
+
+
+def workbook(rows, styles="", cells=None, sheets=None, extra="", book_extra=""):
+    """A tiny .xlsx. cells overrides raw cell XML for the first sheet."""
+    ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+    def sheet(rows):
+        return "".join(f'<row r="{r}">' + "".join(
+            f'<c r="{chr(65 + c)}{r}" t="inlineStr"><is><t>{v}</t></is></c>' for c, v in enumerate(row)) + "</row>"
+            for r, row in enumerate(rows, 1))
+    bodies = [cells or sheet(rows)] + [sheet(s) for s in sheets or []]
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("xl/workbook.xml", f'<workbook {ns} xmlns:r="{rel}">{book_extra}<sheets>' + "".join(
+            f'<sheet name="S{i}" sheetId="{i}" r:id="r{i}"/>' for i in range(len(bodies))) + "</sheets></workbook>")
+        z.writestr("xl/_rels/workbook.xml.rels", "<Relationships>" + "".join(
+            f'<Relationship Id="r{i}" Target="worksheets/s{i}.xml"/>' for i in range(len(bodies))) + "</Relationships>")
+        z.writestr("xl/styles.xml", f'<styleSheet {ns}>{styles}</styleSheet>')
+        for i, body in enumerate(bodies):
+            z.writestr(f"xl/worksheets/s{i}.xml", f"<worksheet {ns}><sheetData>{body}</sheetData>{extra}</worksheet>")
+    return out.getvalue()
+
+
+class SpreadsheetTests(unittest.TestCase):
+    STYLES = ('<numFmts><numFmt numFmtId="164" formatCode="00000"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd"/>'
+              '<numFmt numFmtId="166" formatCode="0.0%"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/>'
+              '<xf numFmtId="164"/><xf numFmtId="165"/><xf numFmtId="166"/></cellXfs>')
+
+    def convert(self, cells, **kw):
+        return spreadsheet.to_csv(workbook([], self.STYLES, f'<row r="1">{cells}</row>', **kw)).decode().strip()
+
+    def test_dates_and_padded_numbers_keep_their_displayed_meaning(self):
+        self.assertEqual(self.convert('<c r="A1" s="1"><v>43831</v></c><c r="B1" s="2"><v>123</v></c>'
+                                      '<c r="C1" s="3"><v>43831</v></c><c r="E1"><v>12.5</v></c>'),
+                         "2020-01-01,00123,2020-01-01,,12.5")
+
+    def test_values_that_could_change_are_refused(self):
+        for cells, why in [('<c r="A1" s="4"><v>0.5</v></c>', "number format"),
+                           ('<c r="A1"><v>1.2345678901234567E+17</v></c>', "long number"),
+                           ('<c r="A1"><f>B1</f></c>', "formula"), ('<c r="A1" t="e"><v>#REF!</v></c>', "error"),
+                           ('<c r="A1" t="s"><v>9</v></c>', "damaged")]:
+            with self.subTest(why), self.assertRaisesRegex(spreadsheet.Unsupported, why):
+                self.convert(cells)
+
+    def test_hidden_sheet_with_data_is_refused(self):
+        source, out = zipfile.ZipFile(io.BytesIO(workbook([["Name"], ["Pump"]]))), io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            for name in source.namelist():
+                z.writestr(name, source.read(name).replace(b'sheetId="0"', b'sheetId="0" state="hidden"'))
+        with self.assertRaisesRegex(spreadsheet.Unsupported, "hidden sheet"):
+            spreadsheet.to_csv(out.getvalue())
+
+    def test_dates_shown_without_a_day_or_year_are_refused(self):
+        for style in (16, 17):
+            styles = f'<cellXfs><xf numFmtId="{style}"/></cellXfs>'
+            with self.assertRaisesRegex(spreadsheet.Unsupported, "number format"):
+                spreadsheet.to_csv(workbook([], styles, '<row r="1"><c r="A1"><v>43894</v></c></row>'))
+
+    def test_ambiguous_or_hostile_workbooks_refused(self):
+        one = [["Name"], ["Pump"]]
+        hidden = '<row r="1" hidden="1"><c r="A1"><v>1</v></c></row>'
+        for data, why in [(workbook(one, sheets=[one]), "exactly one"), (workbook([]), "exactly one"),
+                          (workbook(one, extra='<mergeCells/>'), "merged"), (workbook([], cells=hidden), "hidden"),
+                          (workbook(one, book_extra='<workbookPr date1904="1"/>'), "1904"),
+                          (workbook(one, cells="<!DOCTYPE x>"), "unexpected XML"), (b"not a zip", "damaged")]:
+            with self.subTest(why), self.assertRaisesRegex(spreadsheet.Unsupported, why):
+                spreadsheet.to_csv(data)
+
+    def test_row_numbers_survive_blank_rows(self):
+        cells = '<row r="1"><c r="A1"><v>1</v></c></row><row r="4"><c r="B4"><v>2</v></c></row>'
+        self.assertEqual(spreadsheet.to_csv(workbook([], cells=cells)), b"1,\r\n,\r\n,\r\n,2\r\n")
 
 
 class RecordsTests(unittest.TestCase):

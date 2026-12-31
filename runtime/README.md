@@ -116,19 +116,32 @@ Rehearse a whole fictional job, with no network or credentials:
 python3 -m runtime.rehearsal
 ~~~
 
-For a real job, the owner first grants each role its capabilities, listed in
-`roles.json`. The router then says who acts next and what input they need:
+For a real job, the owner first sets a passphrase, before any agent uses the
+database. It can be set only once, and granting, revoking, assigning, approving
+and rejecting all ask for it. Never give it to an agent. The owner then grants
+roles their capabilities, listed in `roles.json`. The router says who acts next
+and what input they need:
 
 ~~~sh
-python3 -m runtime.pipeline grant ai-manager opportunity.manage
+python3 -m runtime.pipeline set-owner
+python3 -m runtime.pipeline grant ai-manager leads offer-builder
 python3 -m runtime.pipeline open JOB_ID THREAD_ID 'Business name' --sent-ref SENT_MESSAGE_ID
 python3 -m runtime.pipeline worklist
 python3 -m runtime.pipeline run JOB_ID qualify leads --data qualify.json
 python3 -m runtime.pipeline approve JOB_ID offer EXACT_DIGEST
 ~~~
 
+`assign ROLE SEAT_ID` links a role to its existing roster seat. Offer and
+invoice outputs include plain text to send once the owner has approved them.
+
+Source files can be CSV or Excel `.xlsx`. Excel files are converted to CSV and
+the original is kept beside the copy. A workbook is refused, with the reason,
+if converting it would mean guessing: several sheets with data, hidden or merged
+cells, formulas without saved results, or number formats such as currency.
+
 What it enforces:
 
+- Only the passphrase holder can grant capabilities or approve drafts.
 - Each step runs only in order, by its own role, with a granted capability.
 - An approval covers one exact draft. Changing an earlier step makes it stale.
 - One receipt proves one event. An outreach message can't count as a reply.
@@ -140,9 +153,10 @@ What it enforces:
 
 Limits: it doesn't send mail, issue invoices, charge cards or call a model.
 It records receipt IDs that a person or an authorized tool supplies, and can't
-confirm them with the provider. Source files must be CSV. Anyone with access to
-the host account can approve, so run it only as the owner. The ledger check
-detects edits, but not a rewrite of the whole file.
+confirm them with the provider. The passphrase stops an agent approving through
+these commands. It doesn't stop a program that can write to the database file
+directly, so keep untrusted programs off that account. The ledger check detects
+edits, but not a rewrite of the whole file.
 
 Customer files and the database stay under `~/.local/state/agency-worker`.
 **Never commit them: this repository is public.**

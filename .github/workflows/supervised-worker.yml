@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['runtime/**', '.github/workflows/supervised-worker.yml']
   push:
-    branches: ['main', 'etc-supervised-worker']
+    branches: ['main', 'etc-supervised-worker', 'claude/friendly-lovelace-37alli']
     paths: ['runtime/**', '.github/workflows/supervised-worker.yml']
 permissions:
   contents: read
@@ -17,3 +17,4 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s runtime/tests -v
       - run: python3 -m runtime.routine
+      - run: python3 -m runtime.rehearsal

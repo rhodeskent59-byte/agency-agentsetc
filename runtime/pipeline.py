@@ -6,20 +6,25 @@ sends mail, charges money or calls a model. External events are recorded from th
 """
 import argparse
 from datetime import date
+import getpass
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import shutil
 import sqlite3
 import sys
 import uuid
 
-from runtime import records
+from runtime import records, spreadsheet
 from runtime.worker import IDENT, Queue, Rejected, packed, stamp
 
 ROLES = json.loads(Path(__file__).with_name("roles.json").read_text())["roles"]
 PRICE_CENTS = 9900
+OWNER_COMMANDS = ("set-owner", "grant", "revoke", "assign", "approve", "reject")
 REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{3,199}")
 SCOPE = {
     "service": "Equipment Records Pilot",
@@ -99,6 +104,8 @@ class Pipeline(Queue):
                 ref TEXT PRIMARY KEY, opp TEXT NOT NULL REFERENCES opportunities(id), kind TEXT NOT NULL)""")
             c.execute("""CREATE TABLE IF NOT EXISTS grants(
                 role TEXT NOT NULL, capability TEXT NOT NULL, PRIMARY KEY(role,capability))""")
+            c.execute("CREATE TABLE IF NOT EXISTS owner(one INTEGER PRIMARY KEY CHECK(one=1), salt BLOB, hash BLOB)")
+            c.execute("CREATE TABLE IF NOT EXISTS seats(role TEXT PRIMARY KEY, seat TEXT NOT NULL UNIQUE)")
             c.execute("""CREATE TABLE IF NOT EXISTS ledger(
                 seq INTEGER PRIMARY KEY, opp TEXT, actor TEXT NOT NULL, event TEXT NOT NULL,
                 detail TEXT NOT NULL, occurred TEXT NOT NULL, prev TEXT NOT NULL, hash TEXT NOT NULL)""")
@@ -126,7 +133,46 @@ class Pipeline(Queue):
 
     # Owner controls
 
-    def grant(self, role, capability, allow=True):
+    SCRYPT_N = 2**14
+
+    def _stretch(self, passphrase, salt):
+        return hashlib.scrypt(passphrase.encode(), salt=salt, n=self.SCRYPT_N, r=8, p=1)
+
+    def set_owner(self, passphrase):
+        """One time only. Agents may run steps, but only the passphrase holder can grant or approve."""
+        if not isinstance(passphrase, str) or len(passphrase) < 10:
+            raise Rejected("Use an owner passphrase of at least 10 characters")
+        salt = secrets.token_bytes(16)
+        with self.tx() as c:
+            if c.execute("SELECT 1 FROM owner").fetchone():
+                raise Rejected("The owner passphrase is already set")
+            c.execute("INSERT INTO owner VALUES(1,?,?)", (salt, self._stretch(passphrase, salt)))
+            self.log(c, None, "owner", "owner_set")
+
+    def owner(self, passphrase):
+        with self.tx(False) as c:
+            row = c.execute("SELECT salt,hash FROM owner").fetchone()
+        if not row or not isinstance(passphrase, str) or not hmac.compare_digest(self._stretch(passphrase, row["salt"]), row["hash"]):
+            raise Rejected("Owner passphrase is not set or not correct")
+
+    def assign(self, role, seat, passphrase):
+        """Match a role to an ID from the existing roster."""
+        self.owner(passphrase)
+        if role not in ROLES or not IDENT.fullmatch(seat):
+            raise Rejected("Unknown role or invalid seat ID")
+        with self.tx() as c:
+            if any(self.seat(c, other) == seat for other in ROLES if other != role):
+                raise Rejected("That seat already holds another role")
+            c.execute("INSERT INTO seats VALUES(?,?) ON CONFLICT(role) DO UPDATE SET seat=excluded.seat", (role, seat))
+            self.log(c, None, "owner", "seat_assigned", role=role, seat=seat)
+
+    @staticmethod
+    def seat(c, role):
+        row = c.execute("SELECT seat FROM seats WHERE role=?", (role,)).fetchone()
+        return row["seat"] if row else ROLES[role]["seat"]
+
+    def grant(self, role, capability, passphrase, allow=True):
+        self.owner(passphrase)
         if capability not in ROLES.get(role, {}).get("capabilities", ()):
             raise Rejected("That role has no such capability; external actions cannot be granted here")
         with self.tx() as c:
@@ -140,8 +186,9 @@ class Pipeline(Queue):
         if not c.execute("SELECT 1 FROM grants WHERE role=? AND capability=?", (role, capability)).fetchone():
             raise Rejected(f"Owner has not granted {capability} to {role}")
 
-    def decide(self, opp, kind, fingerprint, approve):
+    def decide(self, opp, kind, fingerprint, approve, passphrase):
         """Owner decision on the exact pending draft. Returns the approval receipt."""
+        self.owner(passphrase)
         with self.tx() as c:
             self.active(c, opp)
             row = self.latest(c, opp, kind)
@@ -263,7 +310,7 @@ class Pipeline(Queue):
         row = self.latest(c, opp, kind)
         rev = row["rev"] if row else 0
         envelope = {"task_id": f"{opp}/{kind}/{rev + 1}", "opportunity": opp, "step": kind, "role": role,
-                    "seat": ROLES[role]["seat"], "capability": capability, "objective": objective,
+                    "seat": self.seat(c, role), "capability": capability, "objective": objective,
                     "required_input": list(fields), "evidence": self.bound(c, opp, kind),
                     "owner_approval_required": gate, "status": "ready", "next_action": f"{role} runs {kind}"}
         if row and row["state"] == "pending_owner" and self.fresh(c, opp, row):
@@ -345,9 +392,21 @@ class Pipeline(Queue):
         if d["payment_due"] not in ("before_work", "before_delivery"):
             raise Rejected("payment_due must be before_work or before_delivery")
         facts = self.latest(c, o["id"], "qualify")["body"]["input"]
-        return "done", {**SCOPE, "customer": o["business"], "property": facts["property_ref"],
-                        "asset_limit": facts["asset_count"], "requested_date": facts["delivery_date"],
-                        "price_cents": PRICE_CENTS, "currency": "USD", "payment_due": d["payment_due"], "sent": False}
+        offer = {**SCOPE, "customer": o["business"], "property": facts["property_ref"],
+                 "asset_limit": facts["asset_count"], "requested_date": facts["delivery_date"],
+                 "price_cents": PRICE_CENTS, "currency": "USD", "payment_due": d["payment_due"], "sent": False}
+        due = "before work starts" if d["payment_due"] == "before_work" else "after our checks and before delivery"
+        offer["message"] = "\n".join([
+            f"{offer['service']} for {offer['customer']}", "",
+            f"Property: {offer['property']}", f"Scope: existing records for up to {offer['asset_limit']} assets",
+            f"Price: ${PRICE_CENTS / 100:.2f} USD, due {due}", f"Requested date: {offer['requested_date']}",
+            "You receive: " + "; ".join(offer["deliverables"]),
+            "Done when: " + "; ".join(offer["acceptance"]),
+            "Included: one correction pass after delivery",
+            "Not included: " + "; ".join(offer["excluded"]), "",
+            "Please reply in writing to accept, and confirm who may share the records. "
+            "Please don't send passwords, entry codes or payment card details."])
+        return "done", offer
 
     def _acceptance(self, c, o, rev, d):
         price = self.output(c, o["id"], "offer")["price_cents"]
@@ -379,15 +438,26 @@ class Pipeline(Queue):
             raise Rejected("Source files need distinct names")
         contents = {}
         for p in paths:
-            if p.suffix.lower() != ".csv":
-                raise Rejected(f"{p.name}: only CSV is supported; export spreadsheets to CSV first")
+            if p.suffix.lower() not in (".csv", ".xlsx"):
+                raise Rejected(f"{p.name}: only CSV and Excel .xlsx files are supported")
             if not p.is_file() or p.stat().st_size > records.MAX_BYTES:
                 raise Rejected(f"{p.name}: missing or larger than 1 MB")
             contents[p.name] = p.read_bytes()
+        tables = {}
+        for name, data in contents.items():
+            if name.lower().endswith(".xlsx"):
+                try:
+                    tables[name + ".csv"] = spreadsheet.to_csv(data)
+                except spreadsheet.Unsupported as e:
+                    raise Rejected(f"{name}: {e}") from None
+        if set(tables) & set(contents):
+            raise Rejected("Source files need distinct names")
+        read = sorted([n for n in contents if n.lower().endswith(".csv")] + list(tables))
+        contents.update(tables)  # originals stay beside their converted copies
         folder = self.folder(o["id"], "intake", rev)
         for name, data in contents.items():
             self.save(folder / name, data)
-        return "done", {"revision": rev, "manifest": {n: records.sha(b) for n, b in contents.items()}}
+        return "done", {"revision": rev, "read": read, "manifest": {n: records.sha(b) for n, b in contents.items()}}
 
     def sources(self, c, opp):
         out = self.output(c, opp, "intake")
@@ -395,7 +465,7 @@ class Pipeline(Queue):
         for p in paths:
             if not p.is_file() or records.sha(p.read_bytes()) != out["manifest"][p.name]:
                 raise Rejected("A preserved original is missing or changed")
-        return paths
+        return [p for p in paths if p.name in out["read"]]
 
     def _register(self, c, o, rev, d):
         offer = self.output(c, o["id"], "offer")
@@ -428,8 +498,12 @@ class Pipeline(Queue):
         return "done" if passed else "failed", {"passed": passed, "checks": checks, "package_digest": built}
 
     def _invoice(self, c, o, rev, d):
-        return "done", {"number": f"INV-{o['id']}-{rev}", "amount_cents": self.output(c, o["id"], "acceptance")["price_cents"],
-                        "currency": "USD", "issued": False}
+        offer = self.output(c, o["id"], "offer")
+        number, cents = f"INV-{o['id']}-{rev}", self.output(c, o["id"], "acceptance")["price_cents"]
+        due = "work starts" if offer["payment_due"] == "before_work" else "delivery"
+        return "done", {"number": number, "amount_cents": cents, "currency": "USD", "issued": False, "message": "\n".join([
+            f"Invoice {number}", f"To: {offer['customer']}", f"For: {offer['service']}, {offer['property']}",
+            f"Amount: ${cents / 100:.2f} USD, before any applicable tax", f"Due: before {due}"])}
 
     def _payment(self, c, o, rev, d):
         invoice = self.output(c, o["id"], "invoice")
@@ -490,8 +564,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--db", default="~/.local/state/agency-worker/pipeline.sqlite")
     sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("set-owner")
     for name in ("grant", "revoke"):
-        s = sub.add_parser(name); s.add_argument("role"); s.add_argument("capability")
+        s = sub.add_parser(name); s.add_argument("role", nargs="+", choices=ROLES)
+    s = sub.add_parser("assign"); s.add_argument("role", choices=ROLES); s.add_argument("seat")
     s = sub.add_parser("open"); s.add_argument("opp"); s.add_argument("source_ref"); s.add_argument("business")
     s.add_argument("--sent-ref", action="append", default=[]); s.add_argument("--fictional", action="store_true")
     s = sub.add_parser("run"); s.add_argument("opp"); s.add_argument("step", choices=STEPS); s.add_argument("role")
@@ -508,10 +584,19 @@ def main():
     try:
         q = Pipeline(a.db)
         out = {"ok": True}
-        if a.cmd in ("grant", "revoke"): q.grant(a.role, a.capability, a.cmd == "grant")
+        owner = getpass.getpass("Owner passphrase: ") if a.cmd in OWNER_COMMANDS else None
+        if a.cmd == "set-owner":
+            if getpass.getpass("Repeat it: ") != owner:
+                raise Rejected("The two entries differ")
+            q.set_owner(owner)
+        elif a.cmd in ("grant", "revoke"):
+            for role in a.role:
+                for capability in ROLES[role]["capabilities"]:
+                    q.grant(role, capability, owner, a.cmd == "grant")
+        elif a.cmd == "assign": q.assign(a.role, a.seat, owner)
         elif a.cmd == "open": q.open(a.opp, a.source_ref, a.business, a.sent_ref, a.fictional)
         elif a.cmd == "run": out = q.run(a.opp, a.step, a.role, json.load(a.data) if a.data else {})
-        elif a.cmd in ("approve", "reject"): out = q.decide(a.opp, a.step, a.digest, a.cmd == "approve")
+        elif a.cmd in ("approve", "reject"): out = q.decide(a.opp, a.step, a.digest, a.cmd == "approve", owner)
         elif a.cmd == "correct": q.correct(a.opp, a.reason)
         elif a.cmd == "close": q.close(a.opp, a.reason, a.ref)
         elif a.cmd == "verify":

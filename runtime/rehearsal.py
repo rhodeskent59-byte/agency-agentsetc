@@ -7,6 +7,7 @@ import tempfile
 from runtime.pipeline import PRICE_CENTS, ROLES, STEPS, Pipeline
 
 OPP = "fictional-oak-demo"
+OWNER = "rehearsal only passphrase"
 
 
 def fixture(path, count=20):
@@ -39,9 +40,10 @@ def inputs(source):
 
 def start(db, source_name="oak-demo.csv"):
     q = Pipeline(db)
+    q.set_owner(OWNER)
     for role, spec in ROLES.items():
         for capability in spec["capabilities"]:
-            q.grant(role, capability)
+            q.grant(role, capability, OWNER)
     q.open(OPP, "FICTION-thread-1", "Oak Demo (fictional)", ["FICTION-intro-sent"], fictional=True)
     return q, inputs(fixture(Path(db).parent / source_name))
 
@@ -51,7 +53,7 @@ def advance(q, data, until=None):
     trail = []
     while (task := q.route(OPP))["status"] != "complete" and task["step"] != until:
         if task["status"] == "awaiting_owner":
-            q.decide(OPP, task["step"], task["approve_digest"], True)
+            q.decide(OPP, task["step"], task["approve_digest"], True, OWNER)
             trail.append(["owner", task["step"], "approved"])
         else:
             result = q.run(OPP, task["step"], task["role"], data.get(task["step"], {}))
