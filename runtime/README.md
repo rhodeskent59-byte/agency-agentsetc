@@ -107,7 +107,7 @@ No credentials are required. A nonzero exit means a check failed.
 | reconcile | expenses | |
 | followup | check-ins | |
 
-These are 10 of the 60 roster roles in `roles.json`. `ai-manager` opens, corrects
+These are 11 of the 60 roster roles in `roles.json`. `ai-manager` opens, corrects
 and closes jobs; it coordinates and isn't one of the 60. If the approved offer
 says `before_work`, invoice and payment come before intake.
 
@@ -175,6 +175,20 @@ python3 -m runtime.desk review TASK_ID approval-desk DIGEST pass 'Claims checked
 python3 -m runtime.desk approve TASK_ID DIGEST
 python3 -m runtime.desk tasks
 ~~~
+
+The 49 roles outside the paid job also have standing workflows in
+`playbooks.json`: offers, positioning, content, social, leads, sales,
+job-updates, customer-care, finance and operations. Starting one assigns every
+role in it, and each approved draft goes to the roles that build on it:
+
+~~~sh
+python3 -m runtime.pipeline grant Sales approval-desk
+python3 -m runtime.desk start sales RUN_ID
+python3 -m runtime.desk start customer-care RUN_ID --job JOB_ID
+~~~
+
+`grant` accepts a department name for all of its roles. `job-updates` can start
+only after that job's acceptance, and `customer-care` only after its delivery.
 
 `quality-check` reviews Delivery, Finance and `approval-desk` drafts;
 `approval-desk` reviews the rest. With `--after OTHER_TASK`, a task waits for that

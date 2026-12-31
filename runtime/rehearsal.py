@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-from runtime.desk import ROSTER, Desk, reviewer
+from runtime.desk import PLAYBOOKS, ROSTER, Desk, reviewer
 from runtime.pipeline import PRICE_CENTS, ROLES, STEPS
 
 OPP = "fictional-oak-demo"
@@ -71,13 +71,17 @@ def sample(role):
 
 
 def desk(q):
-    """Take one task per roster role from assignment to approval receipt."""
-    receipts = []
-    for role in ROSTER:
+    """Run every playbook, then one task for each customer-job role, following the desk's own routing."""
+    for name, book in PLAYBOOKS.items():
+        q.start(name, "rehearse", OPP if "after_step" in book else None)
+    for role in sorted({step[0] for step in STEPS.values()}):
         q.assign(f"rehearse-{role}", role, "Fictional rehearsal")
-        mark = q.submit(f"rehearse-{role}", role, sample(role))["digest"]
-        q.review(f"rehearse-{role}", reviewer(role), mark, True, "Shape checked in rehearsal")
-        receipts.append(q.decide_draft(f"rehearse-{role}", mark, True, OWNER))
+    receipts = []
+    while ready := [t for t in q.tasks() if t["status"] == "ready"]:
+        for t in ready:
+            mark = q.submit(t["task"], t["role"], sample(t["role"]))["digest"]
+            q.review(t["task"], reviewer(t["role"]), mark, True, "Shape checked in rehearsal")
+            receipts.append(q.decide_draft(t["task"], mark, True, OWNER))
     return receipts
 
 

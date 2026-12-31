@@ -1,0 +1,74 @@
+{
+  "note": "Standing workflows for the roster roles outside the paid customer job. Each role appears once. after lists earlier roles whose approved drafts this role receives. after_step means the playbook can start only once that customer-job step is done.",
+  "playbooks": {
+    "offers": {"roles": {
+      "feedback-reader": {"brief": "Sort real buyer feedback from assumptions."},
+      "competitor-watch": {"brief": "Set comparison criteria and name the sources each claim needs."},
+      "pricing": {"after": ["feedback-reader", "competitor-watch"], "brief": "Compare the price options and list missing cost inputs."},
+      "new-offer-ideas": {"after": ["feedback-reader", "pricing"], "brief": "Propose one variation and a test that could prove it wrong."},
+      "offer-page": {"after": ["pricing"], "brief": "Draft the offer page with exclusions and a quote request."}
+    }},
+    "positioning": {"roles": {
+      "message-finder": {"brief": "State the main buyer problem and mark untested wording."},
+      "proof-collector": {"brief": "List the evidence needed before any outcome is published."},
+      "brand-story": {"after": ["message-finder"], "brief": "Explain why equipment records matter without implying certification."},
+      "website-copy": {"after": ["message-finder", "brand-story"], "brief": "Write the headline, benefit and call to action."},
+      "comparison-page": {"after": ["message-finder"], "brief": "Compare the published options using their stated scope."},
+      "case-studies": {"after": ["proof-collector"], "brief": "Outline a case study with outcomes left blank until proven."}
+    }},
+    "content": {"roles": {
+      "idea-miner": {"brief": "Suggest three topics based on common record gaps."},
+      "content-calendar": {"after": ["idea-miner"], "brief": "Plan seven days of content with an approval step."},
+      "post-writer": {"after": ["content-calendar"], "brief": "Draft one post from the approved plan."},
+      "video-maker": {"after": ["content-calendar"], "brief": "Storyboard one short video with a fictional property."},
+      "newsletter": {"after": ["content-calendar"], "brief": "Draft one newsletter with one quote request."},
+      "search-writer": {"after": ["idea-miner"], "brief": "Draft a search title, summary and headings."}
+    }},
+    "social": {"roles": {
+      "short-form": {"brief": "Write three hooks using a fictional example."},
+      "comment-helper": {"brief": "Draft replies to likely price and delivery questions."},
+      "connector": {"brief": "List partner types and the evidence needed before contact."},
+      "approval-desk": {"after": ["short-form", "comment-helper"], "brief": "Flag unverified claims in these drafts and name who approves each."},
+      "publisher": {"after": ["short-form", "approval-desk"], "brief": "Prepare the publishing checklist with every release control off."},
+      "whats-working": {"after": ["publisher"], "brief": "Define the measures and list missing observations."}
+    }},
+    "leads": {"roles": {
+      "lead-catcher": {"brief": "List the fewest intake fields needed to scope a job."},
+      "fast-reply": {"after": ["lead-catcher"], "brief": "Draft a first response without promising a turnaround."},
+      "dm-desk": {"after": ["lead-catcher"], "brief": "Draft a reply that asks for scope and avoids sensitive records."},
+      "resource-sender": {"after": ["lead-catcher"], "brief": "Prepare the resource checklist and message without recipients."},
+      "call-booker": {"after": ["fast-reply"], "brief": "Draft the call agenda and ask for availability."}
+    }},
+    "sales": {"roles": {
+      "call-brief": {"brief": "Write the five questions that settle scope."},
+      "call-notes": {"after": ["call-brief"], "brief": "Separate decisions from open questions."},
+      "objection-help": {"after": ["call-notes"], "brief": "Answer the main objection without offering a discount."},
+      "proposal-writer": {"after": ["call-notes"], "brief": "List inputs, deliverables and exclusions."},
+      "follow-up": {"after": ["proposal-writer"], "brief": "Draft the follow-up and say when contact must stop."}
+    }},
+    "job-updates": {"after_step": "acceptance", "roles": {
+      "progress-watch": {"brief": "Say what is blocked, late or complete, with evidence."},
+      "client-updates": {"after": ["progress-watch"], "brief": "Draft a customer update that names missing information."}
+    }},
+    "customer-care": {"after_step": "delivery", "roles": {
+      "onboarding": {"brief": "Draft instructions for using the register, asking for no credentials."},
+      "churn-warning": {"brief": "Define warning signs and the facts each needs."},
+      "review-asker": {"after": ["onboarding"], "brief": "Draft a neutral review request for after accepted delivery."},
+      "referrals": {"after": ["review-asker"], "brief": "Draft a referral request that asks for consent first."},
+      "repeat-business": {"after": ["churn-warning"], "brief": "Say when an updated register helps, with no automatic renewal."}
+    }},
+    "finance": {"roles": {
+      "collections": {"brief": "Draft a payment reminder template that claims no real debt."},
+      "monthly-numbers": {"brief": "Report quotes, accepted work and collections separately."},
+      "cash-forecast": {"after": ["monthly-numbers"], "brief": "Forecast cash, keeping proposals apart from collected money."}
+    }},
+    "operations": {"roles": {
+      "inbox-sorter": {"brief": "Classify sample inquiries and mark which need escalation."},
+      "sops": {"brief": "Document the steps and approvals from intake to handoff."},
+      "contracts": {"after": ["sops"], "brief": "List scope and acceptance questions for contract review."},
+      "freelancers": {"after": ["sops"], "brief": "Write a limited contractor brief with no commitment."},
+      "calendar": {"after": ["sops"], "brief": "Plan review windows without changing a live calendar."},
+      "weekly-reset": {"after": ["inbox-sorter", "calendar"], "brief": "Prepare the weekly agenda and list unresolved evidence."}
+    }}
+  }
+}

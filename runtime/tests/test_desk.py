@@ -1,9 +1,9 @@
 import json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from runtime import rehearsal
-from runtime.desk import ROSTER, reviewer, validate
+from runtime.desk import PLAYBOOKS, ROSTER, reviewer, validate
 from runtime.pipeline import ROLES, STEPS, Pipeline
-from runtime.rehearsal import OWNER, sample
+from runtime.rehearsal import OPP, OWNER, advance, sample
 from runtime.worker import Rejected
 
 
@@ -14,7 +14,7 @@ class DeskTests(unittest.TestCase):
         cost = Pipeline.SCRYPT_N
         Pipeline.SCRYPT_N = 2
         self.addCleanup(setattr, Pipeline, "SCRYPT_N", cost)
-        self.q, _ = rehearsal.start(Path(d.name) / "p.sqlite")
+        self.q, self.data = rehearsal.start(Path(d.name) / "p.sqlite")
 
     def refuse(self, pattern, call, *args):
         with self.assertRaisesRegex(Rejected, pattern):
@@ -26,6 +26,7 @@ class DeskTests(unittest.TestCase):
         return self.q.decide_draft(task, mark, True, OWNER)
 
     def test_all_sixty_roles_reach_an_approval_receipt(self):
+        advance(self.q, self.data)
         receipts = rehearsal.desk(self.q)
         self.assertEqual({r["role"] for r in receipts}, set(ROSTER))
         self.assertEqual(len(receipts), 60)
@@ -34,6 +35,34 @@ class DeskTests(unittest.TestCase):
 
     def test_customer_job_uses_only_roster_roles(self):
         self.assertLessEqual({s[0] for s in STEPS.values()}, set(ROSTER))
+
+    def test_every_role_has_exactly_one_standing_route(self):
+        placed = [r for b in PLAYBOOKS.values() for r in b["roles"]] + list({s[0] for s in STEPS.values()})
+        self.assertEqual(sorted(placed), sorted(ROSTER))
+
+    def test_playbook_hands_each_approved_draft_to_the_next_role(self):
+        first = self.q.start("sales", "acme")
+        self.assertEqual([t["role"] for t in first if t["status"] == "ready"], ["call-brief"])
+        self.approved("acme-call-brief", "call-brief")
+        self.assertEqual([t["role"] for t in self.q.tasks() if t["status"] == "ready"], ["call-notes"])
+        self.approved("acme-call-notes", "call-notes")
+        self.assertEqual([t["role"] for t in self.q.tasks() if t["status"] == "ready"], ["objection-help", "proposal-writer"])
+        self.assertEqual(set(self.q.show_task("acme-proposal-writer")["inputs"]), {"acme-call-notes"})
+
+    def test_customer_playbooks_wait_for_the_real_job_step(self):
+        self.refuse("needs --job", self.q.start, "customer-care", "a")
+        self.refuse("Unknown opportunity", self.q.start, "customer-care", "a", "nope")
+        advance(self.q, self.data, until="delivery")
+        self.q.start("job-updates", "a", OPP)
+        self.refuse("only after delivery", self.q.start, "customer-care", "a", OPP)
+        advance(self.q, self.data)
+        self.assertIn(OPP, self.q.show_task(self.q.start("customer-care", "a", OPP)[0]["task"])["brief"])
+        self.refuse("doesn't follow", self.q.start, "sales", "a", OPP)
+
+    def test_playbook_starts_completely_or_not_at_all(self):
+        self.q.assign("a-follow-up", "follow-up", "Already here")
+        self.refuse("already used", self.q.start, "sales", "a")
+        self.assertEqual(len(self.q.tasks()), 1)
 
     def test_nobody_reviews_their_own_draft(self):
         for role in ROSTER:
@@ -106,9 +135,10 @@ class DeskTests(unittest.TestCase):
             return subprocess.run([sys.executable, "-m", "runtime.desk", "--db", str(self.q.path), *a],
                                   text=True, input=stdin, capture_output=True)
         self.assertEqual(len(json.loads(cli("roles").stdout)), 60)
+        self.assertEqual(len(json.loads(cli("start", "leads", "l1").stdout)), 5)
         cli("assign", "t", "pricing", "Compare options")
         r = cli("submit", "t", "pricing", "--data", "-", stdin=json.dumps(sample("pricing")))
         mark = json.loads(r.stdout)["digest"]
         self.assertEqual(cli("review", "t", "approval-desk", mark, "pass", "ok").returncode, 0)
-        self.assertEqual(json.loads(cli("tasks").stdout)[0]["next_role"], "owner")
+        self.assertEqual(json.loads(cli("tasks").stdout)[-1]["next_role"], "owner")
         self.assertEqual(cli("submit", "t", "closer", "--data", "-", stdin="{}").returncode, 2)

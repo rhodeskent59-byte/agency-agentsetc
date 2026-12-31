@@ -25,6 +25,10 @@ from runtime.worker import IDENT, Queue, Rejected, packed, stamp
 ROLES = json.loads(Path(__file__).with_name("roles.json").read_text())["roles"]
 DEFAULT_DB = "~/.local/state/agency-worker/pipeline.sqlite"
 PRICE_CENTS = 9900
+TEAMS = {}  # department: its roles
+for _role, _spec in ROLES.items():
+    if "output" in _spec:
+        TEAMS.setdefault(_spec["department"], []).append(_role)
 OWNER_COMMANDS = ("set-owner", "grant", "revoke", "approve", "reject")
 REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{3,199}")
 SCOPE = {
@@ -586,7 +590,8 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("set-owner")
     for name in ("grant", "revoke"):
-        s = sub.add_parser(name); s.add_argument("role", nargs="+", choices=ROLES, metavar="ROLE")
+        s = sub.add_parser(name); s.add_argument("role", nargs="+", choices=[*ROLES, *TEAMS], metavar="ROLE",
+                       help="a role ID, or a department such as Sales for all of its roles")
     s = sub.add_parser("open"); s.add_argument("opp"); s.add_argument("source_ref"); s.add_argument("business")
     s.add_argument("--sent-ref", action="append", default=[]); s.add_argument("--fictional", action="store_true")
     s = sub.add_parser("run"); s.add_argument("opp"); s.add_argument("step", choices=STEPS); s.add_argument("role")
@@ -611,7 +616,7 @@ def main():
                 raise Rejected("The two entries differ")
             q.set_owner(owner)
         elif a.cmd in ("grant", "revoke"):
-            for role in a.role:
+            for role in dict.fromkeys(r for name in a.role for r in TEAMS.get(name, [name])):
                 for capability in ROLES[role]["capabilities"]:
                     q.grant(role, capability, owner, a.cmd == "grant")
         elif a.cmd == "open": q.open(a.opp, a.source_ref, a.business, a.sent_ref, a.fictional)

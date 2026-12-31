@@ -8,6 +8,7 @@ import argparse
 import getpass
 import json
 import os
+from pathlib import Path
 import re
 import sqlite3
 import sys
@@ -18,6 +19,7 @@ from runtime.records import SECRET_VALUE
 from runtime.worker import IDENT, Rejected, packed
 
 ROSTER = {k: v for k, v in ROLES.items() if "output" in v}
+PLAYBOOKS = json.loads(Path(__file__).with_name("playbooks.json").read_text())["playbooks"]
 EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[a-z]{2,}", re.I)
 
 
@@ -76,17 +78,38 @@ class Desk(Pipeline):
 
     def assign(self, task, role, brief, needs=()):
         with self.tx() as c:
-            self.allowed(c, "ai-manager", "opportunity.manage")
-            if not IDENT.fullmatch(task) or role not in ROSTER:
-                raise Rejected("Invalid task ID or a role outside the roster")
-            if c.execute("SELECT 1 FROM desk WHERE id=?", (task,)).fetchone():
-                raise Rejected("That task ID is already used")
-            needs = list(dict.fromkeys(needs))
-            for n in needs:
-                self.task(c, n)
-            c.execute("INSERT INTO desk VALUES(?,?,?,?,'ready',0,NULL,NULL,NULL)", (task, role, text(brief, "brief"), packed(needs)))
-            self.log(c, task, "ai-manager", "task_assigned", role=role, needs=needs)
+            self._assign(c, task, role, brief, needs)
             return self.envelope(c, task)
+
+    def _assign(self, c, task, role, brief, needs):
+        self.allowed(c, "ai-manager", "opportunity.manage")
+        if not IDENT.fullmatch(task) or role not in ROSTER:
+            raise Rejected("Invalid task ID or a role outside the roster")
+        if c.execute("SELECT 1 FROM desk WHERE id=?", (task,)).fetchone():
+            raise Rejected("That task ID is already used")
+        needs = list(dict.fromkeys(needs))
+        for n in needs:
+            self.task(c, n)
+        c.execute("INSERT INTO desk VALUES(?,?,?,?,'ready',0,NULL,NULL,NULL)", (task, role, text(brief, "brief"), packed(needs)))
+        self.log(c, task, "ai-manager", "task_assigned", role=role, needs=needs)
+
+    def start(self, playbook, run, job=None):
+        """Assign a whole playbook at once. Each role waits for the drafts it builds on."""
+        if playbook not in PLAYBOOKS:
+            raise Rejected("Unknown playbook")
+        book = PLAYBOOKS[playbook]
+        step = book.get("after_step")
+        if bool(step) != bool(job):
+            raise Rejected(f"{playbook} needs --job, the customer job it follows" if step else f"{playbook} doesn't follow a customer job")
+        with self.tx() as c:
+            if step:
+                self.active(c, job)
+                if not self.satisfied(c, job, step):
+                    raise Rejected(f"{playbook} can start only after {step} is done for that job")
+            for role, spec in book["roles"].items():
+                brief = spec["brief"] + (f" Job: {job}." if job else "")
+                self._assign(c, f"{run}-{role}", role, brief, [f"{run}-{r}" for r in spec.get("after", ())])
+        return [t for t in self.tasks() if t["task"] in {f"{run}-{r}" for r in book["roles"]}]
 
     def envelope(self, c, task):
         """Who acts next, with everything they need."""
@@ -174,6 +197,8 @@ def main():
     p.add_argument("--db", default=DEFAULT_DB)
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("roles"); s.add_argument("--department")
+    sub.add_parser("playbooks")
+    s = sub.add_parser("start"); s.add_argument("playbook", choices=PLAYBOOKS); s.add_argument("run"); s.add_argument("--job")
     s = sub.add_parser("assign"); s.add_argument("task"); s.add_argument("role"); s.add_argument("brief")
     s.add_argument("--after", action="append", default=[], metavar="TASK")
     s = sub.add_parser("submit"); s.add_argument("task"); s.add_argument("role")
@@ -188,9 +213,12 @@ def main():
     try:
         if a.cmd == "roles":
             out = {k: v for k, v in ROSTER.items() if a.department in (None, v["department"])}
+        elif a.cmd == "playbooks":
+            out = PLAYBOOKS
         else:
             q = Desk(a.db)
-            if a.cmd == "assign": out = q.assign(a.task, a.role, a.brief, a.after)
+            if a.cmd == "start": out = q.start(a.playbook, a.run, a.job)
+            elif a.cmd == "assign": out = q.assign(a.task, a.role, a.brief, a.after)
             elif a.cmd == "submit": out = q.submit(a.task, a.role, json.load(a.data))
             elif a.cmd == "review": out = q.review(a.task, a.role, a.digest, a.result == "pass", a.note)
             elif a.cmd in ("approve", "reject"):
