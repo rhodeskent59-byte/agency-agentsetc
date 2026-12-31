@@ -1,0 +1,31 @@
+[Unit]
+Description=Agency Agents supervised draft worker (offline by default)
+After=local-fs.target
+
+[Service]
+Type=simple
+User=agencyworker
+Group=agencyworker
+WorkingDirectory=/opt/agency-agents
+StateDirectory=agency-worker
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -m runtime.worker --db /var/lib/agency-worker/jobs.sqlite serve
+Restart=on-failure
+RestartSec=5s
+WatchdogSec=90s
+NotifyAccess=main
+TimeoutStopSec=30s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=256M
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target
